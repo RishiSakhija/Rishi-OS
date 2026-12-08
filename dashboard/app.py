@@ -56,6 +56,38 @@ st.set_page_config(
 )
 
 # ---------------------------------------------------------------------------
+# CRITICAL: Load .env FIRST, before ANY core imports, to avoid getaddrinfo errors
+# ---------------------------------------------------------------------------
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from dotenv import load_dotenv
+load_dotenv(ROOT_DIR / ".env", override=True)
+
+import pandas as pd
+import streamlit as st
+
+from core import config, db
+
+# ---------------------------------------------------------------------------
+# Structural guarantee: the dashboard must never gain AI.
+# ---------------------------------------------------------------------------
+_FORBIDDEN = ("core.router", "agents", "core.validator")
+_LEAKED = [m for m in _FORBIDDEN if m in sys.modules]
+if _LEAKED:
+    raise RuntimeError(
+        f"Control Room must contain zero AI; unexpected modules loaded: {_LEAKED}"
+    )
+
+st.set_page_config(
+    page_title="Rishi-OS",
+    page_icon="⚡",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+# ---------------------------------------------------------------------------
 # Sanitize Supabase credentials (strip whitespace/quotes)
 # ---------------------------------------------------------------------------
 _SUPABASE_URL = (os.getenv("SUPABASE_URL", "") or "").strip().strip('"').strip("'")
@@ -111,299 +143,6 @@ def _merge_remote_into_local(remote_data: list, local_list: list, key: str = "id
 # Initialize local state in session_state
 if "local_state" not in st.session_state:
     st.session_state.local_state = _load_local_state()
-
-# ---------------------------------------------------------------------------
-# Default Agent Fleet (7 built-in agents) — Always available, never empty
-# ---------------------------------------------------------------------------
-DEFAULT_AGENTS = [
-    {"name": "research_agent", "purpose": "Find fresh, deduped signal on a topic", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-    {"name": "growth_coach_agent", "purpose": "Personal progress and habit coaching", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-    {"name": "summarize_librarian", "purpose": "Compress long-form input into a library entry", "enabled": False, "daily_cap": 6, "schedule": "every-20-min", "runs_today": 0},
-    {"name": "idea_strategist", "purpose": "Turn signal into ranked content angles", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-    {"name": "packaging_studio", "purpose": "Draft platform-ready posts from one angle", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-    {"name": "analytics_auditor", "purpose": "Read metrics, report what worked", "enabled": False, "daily_cap": 1, "schedule": "weekly", "runs_today": 0},
-    {"name": "ceo_supervisor", "purpose": "Daily cross-agent review and prioritisation", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-]
-
-DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
-    {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
-]
-
-# ---------------------------------------------------------------------------
-# Data Access Layer — Cached Supabase (2s timeout) + Local Mirror
-# ---------------------------------------------------------------------------
-def _supabase_available() -> bool:
-    return bool(_SUPABASE_URL and _SUPABASE_KEY and not _SUPABASE_URL.startswith("https://your-project"))
-
-# Fragment support with fallback for older Streamlit versions
-try:
-    from streamlit import fragment as st_fragment
-except ImportError:
-    def st_fragment(func):
-        return func
-
-def _get_db_client():
-    """Get Supabase client with 2s connection timeout."""
-    if not _supabase_available():
-        raise RuntimeError("Supabase unavailable")
-    from supabase import create_client
-    return create_client(config.SUPABASE_URL, config.SUPABASE_KEY)
-
-@st.cache_data(ttl=15, show_spinner=False)
-def _cached_select(table: str, eq_key: str | None, eq_val: str | None, order: str | None, desc: bool, limit: int | None) -> tuple:
-    """Cached Supabase select with 2s timeout. Returns (data, error)."""
-    if not _supabase_available():
-        return [], "Supabase unavailable"
-    try:
-        client = _get_db_client()
-        query = client.table(table).select("*")
-        if eq_val is not None:
-            query = query.eq(eq_key, eq_val)
-        if order:
-            query = query.order(order, desc=desc)
-        if limit:
-            query = query.limit(limit)
-        data = query.execute().data or []
-        return data, None
-    except Exception as e:
-        return [], str(e)
-
-def safe_select(table: str, *, eq: dict | None = None, order: str | None = None, desc: bool = True, limit: int | None = None) -> list[dict]:
-    """Cached select with silent local mirror fallback."""
-    eq_key = next(iter(eq)) if eq else None
-    eq_val = eq.get(eq_key) if eq_key else None
-    data, err = _cached_select(table, eq_key, eq_val, order, True, limit)
-    if err:
-        return st.session_state.local_state.get(table, [])
-    # Sync to local mirror
-    state = st.session_state.local_state
-    state[table] = _merge_remote_into_local(data, state.get(table, []))
-    _save_local_state(st.session_state.local_state)
-    return data
-
-def safe_insert(table: str, row: dict) -> dict | None:
-    """Insert row to Supabase silently; always write to local mirror."""
-    row = dict(row)
-    row.setdefault("created_at", datetime.utcnow().isoformat())
-    state = st.session_state.local_state
-    state.setdefault(table, []).insert(0, row)
-    _save_local_state(state)
-    if not _supabase_available():
-        return row
-    try:
-        result = db.client().table(table).insert(row).execute()
-        if result.data:
-            return result.data[0]
-    except Exception:
-        pass
-    return row
-
-def safe_update(table: str, match_col: str, match_val: str, payload: dict) -> bool:
-    """Update row in Supabase silently; always update local mirror."""
-    state = st.session_state.local_state
-    local_list = state.get(table, [])
-    for item in local_list:
-        if item.get(match_col) == match_val:
-            item.update(payload)
-            break
-    _save_local_state(state)
-    if not _supabase_available():
-        return True
-    try:
-        db.client().table(table).update(payload).eq(match_col, match_val).execute()
-        return True
-    except Exception:
-        return True
-
-def safe_upsert(table: str, row: dict, on_conflict: str) -> bool:
-    """Upsert row in Supabase silently; always upsert local mirror."""
-    state = st.session_state.local_state
-    local_list = state.get(table, [])
-    conflict_val = row.get(on_conflict)
-    found = False
-    for i, item in enumerate(local_list):
-        if item.get(on_conflict) == conflict_val:
-            local_list[i] = {**item, **row}
-            found = True
-            break
-    if not found:
-        local_list.insert(0, row)
-    _save_local_state(state)
-    if not _supabase_available():
-        return True
-    try:
-        db.client().table(table).upsert(row, on_conflict=on_conflict).execute()
-        return True
-    except Exception:
-        return True
-
-def safe_delete(table: str, match_col: str, match_val: str) -> bool:
-    """Delete row from Supabase silently; always delete from local mirror."""
-    state = st.session_state.local_state
-    state[table] = [item for item in state.get(table, []) if item.get(match_col) != match_val]
-    _save_local_state(state)
-    if not _supabase_available():
-        return True
-    try:
-        db.client().table(table).delete().eq(match_col, match_val).execute()
-        return True
-    except Exception:
-        return True
-
-def _clear_cache_on_write() -> None:
-    """Clear all cached data so reads reflect writes immediately."""
-    _cached_select.clear()
-    st.session_state.local_state = _load_local_state()
-
-# Seed local state with defaults if empty
-if not st.session_state.local_state.get("agents"):
-    for a in DEFAULT_AGENTS:
-        a = dict(a)
-        a.setdefault("id", f"local-{a['name']}")
-        a.setdefault("created_at", datetime.utcnow().isoformat())
-    st.session_state.local_state["agents"] = DEFAULT_AGENTS[:]
-if not st.session_state.local_state.get("brands"):
-    for b in DEFAULT_BRANDS:
-        b = dict(b)
-        b.setdefault("id", f"local-{b['key']}")
-        b.setdefault("created_at", datetime.utcnow().isoformat())
-    st.session_state.local_state["brands"] = DEFAULT_BRANDS[:]
-_save_local_state(st.session_state.local_state)
-
-# ---------------------------------------------------------------------------
-# Default Agent Fleet (7 built-in agents) — Always available, never empty
-# ---------------------------------------------------------------------------
-DEFAULT_AGENTS = [
-    {"name": "research_agent", "purpose": "Find fresh, deduped signal on a topic", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-    {"name": "growth_coach_agent", "purpose": "Personal progress and habit coaching", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-    {"name": "summarize_librarian", "purpose": "Compress long-form input into a library entry", "enabled": False, "daily_cap": 6, "schedule": "every-20-min", "runs_today": 0},
-    {"name": "idea_strategist", "purpose": "Turn signal into ranked content angles", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-    {"name": "packaging_studio", "purpose": "Draft platform-ready posts from one angle", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-    {"name": "analytics_auditor", "purpose": "Read metrics, report what worked", "enabled": False, "daily_cap": 1, "schedule": "weekly", "runs_today": 0},
-    {"name": "ceo_supervisor", "purpose": "Daily cross-agent review and prioritisation", "enabled": False, "daily_cap": 1, "schedule": "daily", "runs_today": 0},
-]
-
-DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
-    {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
-]
-
-# ---------------------------------------------------------------------------
-# Data Access Layer — Cached Supabase (2s timeout) + Local Mirror
-# ---------------------------------------------------------------------------
-def _supabase_available() -> bool:
-    return bool(_SUPABASE_URL and _SUPABASE_KEY and not _SUPABASE_URL.startswith("https://your-project"))
-
-def safe_select(table: str, *, eq: dict | None = None, order: str | None = None, desc: bool = True, limit: int | None = None) -> list[dict]:
-    """Cached select with silent local mirror fallback."""
-    eq_key = next(iter(eq)) if eq else None
-    eq_val = eq.get(eq_key) if eq_key else None
-    data, err = _cached_select(table, eq_key, eq_val, order, True, limit)
-    if err:
-        return st.session_state.local_state.get(table, [])
-    # Sync to local mirror
-    state = st.session_state.local_state
-    state[table] = _merge_remote_into_local(data, state.get(table, []))
-    _save_local_state(state)
-    return data
-
-def safe_insert(table: str, row: dict) -> dict | None:
-    """Insert row to Supabase silently; always write to local mirror."""
-    row = dict(row)
-    row.setdefault("created_at", datetime.utcnow().isoformat())
-    state = st.session_state.local_state
-    state.setdefault(table, []).insert(0, row)
-    _save_local_state(state)
-    if not _supabase_available():
-        return row
-    try:
-        result = db.client().table(table).insert(row).execute()
-        if result.data:
-            _clear_cache_on_write()
-            return result.data[0]
-    except Exception:
-        pass
-    return row
-
-def safe_update(table: str, match_col: str, match_val: str, payload: dict) -> bool:
-    """Update row in Supabase silently; always update local mirror."""
-    state = st.session_state.local_state
-    local_list = state.get(table, [])
-    for item in local_list:
-        if item.get(match_col) == match_val:
-            item.update(payload)
-            break
-    _save_local_state(state)
-    if not _supabase_available():
-        return True
-    try:
-        db.client().table(table).update(payload).eq(match_col, match_val).execute()
-        _clear_cache_on_write()
-        return True
-    except Exception:
-        return True
-
-def safe_upsert(table: str, row: dict, on_conflict: str) -> bool:
-    """Upsert row in Supabase silently; always upsert local mirror."""
-    state = st.session_state.local_state
-    local_list = state.get(table, [])
-    conflict_val = row.get(on_conflict)
-    found = False
-    for i, item in enumerate(local_list):
-        if item.get(on_conflict) == conflict_val:
-            local_list[i] = {**item, **row}
-            found = True
-            break
-    if not found:
-        local_list.insert(0, row)
-    _save_local_state(state)
-    if not _supabase_available():
-        return True
-    try:
-        db.client().table(table).upsert(row, on_conflict=on_conflict).execute()
-        _clear_cache_on_write()
-        return True
-    except Exception:
-        return True
-
-def safe_delete(table: str, match_col: str, match_val: str) -> bool:
-    """Delete row from Supabase silently; always delete from local mirror."""
-    state = st.session_state.local_state
-    state[table] = [item for item in state.get(table, []) if item.get(match_col) != match_val]
-    _save_local_state(state)
-    if not _supabase_available():
-        return True
-    try:
-        db.client().table(table).delete().eq(match_col, match_val).execute()
-        _clear_cache_on_write()
-        return True
-    except Exception:
-        return True
-
-def _clear_cache_on_write() -> None:
-    """Clear all cached data so reads reflect writes immediately."""
-    _cached_select.clear()
-    st.session_state.local_state = _load_local_state()
-
-# Seed local state with defaults if empty
-if not st.session_state.local_state.get("agents"):
-    for a in DEFAULT_AGENTS:
-        a = dict(a)
-        a.setdefault("id", f"local-{a['name']}")
-        a.setdefault("created_at", datetime.utcnow().isoformat())
-    st.session_state.local_state["agents"] = DEFAULT_AGENTS[:]
-if not st.session_state.local_state.get("brands"):
-    for b in DEFAULT_BRANDS:
-        b = dict(b)
-        b.setdefault("id", f"local-{b['key']}")
-        b.setdefault("created_at", datetime.utcnow().isoformat())
-    st.session_state.local_state["brands"] = DEFAULT_BRANDS[:]
-_save_local_state(st.session_state.local_state)
 
 # ---------------------------------------------------------------------------
 # Default Agent Fleet (7 built-in agents) — Always available, never empty
@@ -1477,9 +1216,9 @@ _CSS = """
   --shadow-emerald: 0 0 8px rgba(16, 185, 129, 0.35);
   
   /* Dark Gradient for Working Modules */
-  --dark-gradient: linear-gradient(145deg, #1E2028 0%, #121317 100%);
-  --dark-gradient-hover: linear-gradient(145deg, #252932 0%, #1A1B20 100%);
-  --dark-border: rgba(255, 255, 255, 0.09);
+  --dark-gradient: linear-gradient(155deg, #1b1e26 0%, #101217 100%);
+  --dark-gradient-hover: linear-gradient(155deg, #252932 0%, #1a1b20 100%);
+  --dark-border: rgba(255, 255, 255, 0.12);
   
   /* Button Gradients */
   --btn-primary-gradient: linear-gradient(135deg, #2A2518 0%, #161512 100%);
@@ -1499,7 +1238,7 @@ _CSS = """
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-fast: 150ms;
-  --duration-normal: 220ms;
+  --duration-normal: 180ms;
   --duration-slow: 320ms;
 }
 
@@ -1521,7 +1260,7 @@ html, body, [data-testid="stAppViewContainer"] {
   background: transparent !important;
   padding-top: 128px !important;
   max-width: 1600px !important;
-  animation: fadeIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  animation: fadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
 @keyframes fadeIn {
@@ -1605,6 +1344,7 @@ html, body, [data-testid="stAppViewContainer"] {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: optimizeLegibility !important;
 }
 
 [data-testid="stMainBlockContainer"] {
@@ -1797,7 +1537,7 @@ html, body, [data-testid="stAppViewContainer"] {
 [data-testid="stMainBlockContainer"] {
   background: transparent !important;
   padding-top: 128px !important;
-  max-width: 1580px !important;
+  max-width: 1600px !important;
   animation: fadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
@@ -2081,22 +1821,411 @@ span[class*="material-icons"],
 }
 
 /* Dark Card Inputs — Seamless blending into #1E2028 background */
-[data-testid="stVerticalBlockBorderWrapper"]:has(.agent-card-marker) .stNumberInput > div > div > input,
-[data-testid="stVerticalBlockBorderWrapper"]:has(.agent-card-marker) .stTextInput > div > div > input,
-[data-testid="stVerticalBlockBorderWrapper"]:has(.agent-card-marker) .stSelectbox > div > div,
-[data-testid="stVerticalBlockBorderWrapper"]:has(.agent-card-marker) .stTextArea > div > div > textarea,
-[data-testid="stVerticalBlockBorderWrapper"]:has(.login-marker) .stTextInput > div > div > input {
+[class*="st-key-dark_"] .stNumberInput > div > div > input,
+[class*="st-key-dark_"] .stTextInput > div > div > input,
+[class*="st-key-dark_"] .stSelectbox > div > div,
+[class*="st-key-dark_"] .stTextArea > div > div > textarea,
+[class*="st-key-dark_"] .stNumberInput > div > div > input,
+[class*="st-key-dark_"] .stTextInput > div > div > input,
+[class*="st-key-dark_"] .stSelectbox > div > div,
+[class*="st-key-dark_"] .stTextArea > div > div > textarea {
   background: #252832 !important;
   border: 1px solid rgba(255,255,255,0.16) !important;
   color: #FFFFFF !important;
   border-radius: 10px !important;
 }
-[data-testid="stVerticalBlockBorderWrapper"]:has(.agent-card-marker) .stNumberInput > div > div > input:focus,
-[data-testid="stVerticalBlockBorderWrapper"]:has(.agent-card-marker) .stTextInput > div > div > input:focus,
-[data-testid="stVerticalBlockBorderWrapper"]:has(.agent-card-marker) .stSelectbox > div > div:focus-within,
-[data-testid="stVerticalBlockBorderWrapper"]:has(.login-marker) .stTextInput > div > div > input:focus {
+[class*="st-key-dark_"] .stNumberInput > div > div > input:focus,
+[class*="st-key-dark_"] .stTextInput > div > div > input:focus,
+[class*="st-key-dark_"] .stSelectbox > div > div:focus-within {
   border-color: #C9A227 !important;
   box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+}
+
+/* ============================================================
+   DARK GRADIENT WORKING MODULES — via st-key-dark_ keys
+============================================================ */
+[class*="st-key-dark_"] {
+  background: linear-gradient(155deg, #1b1e26 0%, #101217 100%) !important;
+  background-color: #1b1e26 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 18px !important;
+  padding: 20px 22px !important;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16) !important;
+  transition: transform 0.18s ease, border-color 0.18s ease !important;
+  color: #FAF9F6 !important;
+}
+[class*="st-key-dark_"]:hover {
+  border-color: rgba(212, 175, 55, 0.45) !important;
+}
+[class*="st-key-dark_"] * {
+  color: #FAF9F6 !important;
+}
+[class*="st-key-dark_"] h3,
+[class*="st-key-dark_"] h4,
+[class*="st-key-dark_"] strong {
+  color: #FAF9F6 !important;
+}
+[class*="st-key-dark_"] .stMarkdown {
+  color: #FAF9F6 !important;
+}
+[class*="st-key-dark_"] .stCaption {
+  color: #CBD5E1 !important;
+}
+[class*="st-key-dark_"] .stTextInput label,
+[class*="st-key-dark_"] .stNumberInput label,
+[class*="st-key-dark_"] .stToggle label,
+[class*="st-key-dark_"] .stSelectbox label {
+  color: #FAF9F6 !important;
+}
+[class*="st-key-dark_"] .stProgress > div > div > div {
+  background: #D4AF37 !important;
+}
+[class*="st-key-dark_"] .stButton > button[kind="primary"] {
+  background: #1F2229 !important;
+  border-color: rgba(212, 175, 55, 0.55) !important;
+  color: #D4AF37 !important;
+}
+[class*="st-key-dark_"] .stButton > button[kind="primary"]:hover {
+  background: #272C35 !important;
+  border-color: #D4AF37 !important;
+}
+[class*="st-key-dark_"] .stButton > button[kind="secondary"] {
+  background: #D4AF37 !important;
+  color: #141518 !important;
+  font-weight: 700 !important;
+  border: none !important;
+}
+[class*="st-key-dark_"] .stButton > button[kind="secondary"]:hover {
+  background: #C9A227 !important;
+}
+
+/* Dark Card Inputs — Seamless blending */
+[class*="st-key-dark_"] .stNumberInput > div > div > input,
+[class*="st-key-dark_"] .stTextInput > div > div > input,
+[class*="st-key-dark_"] .stSelectbox > div > div,
+[class*="st-key-dark_"] .stTextArea > div > div > textarea {
+  background: #1E2025 !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  color: #FAF9F6 !important;
+  border-radius: 12px !important;
+}
+[class*="st-key-dark_"] .stNumberInput > div > div > input:focus,
+[class*="st-key-dark_"] .stTextInput > div > div > input:focus,
+[class*="st-key-dark_"] .stSelectbox > div > div:focus-within {
+  border-color: #D4AF37 !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+}
+
+/* Light Panel Cards — Clean White/Alabaster */
+[class*="st-key-light_"] {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2DDD2 !important;
+  border-radius: 16px !important;
+  padding: 20px !important;
+  box-shadow: 0 4px 20px rgba(24, 24, 27, 0.06) !important;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+[class*="st-key-light_"] * {
+  color: #18181B !important;
+}
+[class*="st-key-light_"] label,
+[class*="st-key-light_"] .stSelectbox label,
+[class*="st-key-light_"] .stTextInput label,
+[class*="st-key-light_"] .stTextArea label,
+[class*="st-key-light_"] .stNumberInput label {
+  color: #18181B !important;
+  font-weight: 600 !important;
+}
+[class*="st-key-light_"] .stSelectbox > div > div,
+[class*="st-key-light_"] .stTextInput > div > div > input,
+[class*="st-key-light_"] .stTextArea > div > div > textarea,
+[class*="st-key-light_"] .stNumberInput > div > div > input {
+  background: #F8FAFC !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #18181B !important;
+  border-radius: 10px !important;
+}
+[class*="st-key-light_"] .stTextInput > div > div > input::placeholder,
+[class*="st-key-light_"] .stTextArea > div > div > textarea::placeholder {
+  color: #64748B !important;
+}
+
+/* Login Card Dark */
+[class*="st-key-login_"] {
+  background: #141518 !important;
+  border: 1px solid #272A30 !important;
+  border-radius: 20px !important;
+  padding: 2.5rem 2rem !important;
+  color: #FAF9F6 !important;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.35) !important;
+}
+[class*="st-key-login_"] * {
+  color: #FAF9F6 !important;
+}
+[class*="st-key-login_"] h1,
+[class*="st-key-login_"] h2,
+[class*="st-key-login_"] h3,
+[class*="st-key-login_"] h4,
+[class*="st-key-login_"] p,
+[class*="st-key-login_"] label {
+  color: #FAF9F6 !important;
+}
+[class*="st-key-login_"] .stTextInput > div > div > input {
+  background: #1E2025 !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  color: #FAF9F6 !important;
+  border-radius: 12px !important;
+}
+[class*="st-key-login_"] .stTextInput > div > div > input:focus {
+  border-color: #D4AF37 !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+}
+[class*="st-key-login_"] .stFormSubmitButton > button {
+  background: #D4AF37 !important;
+  border-color: #D4AF37 !important;
+  color: #141518 !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  padding: 0.875rem 2rem !important;
+  font-size: 1rem !important;
+  letter-spacing: 0.02em !important;
+}
+[class*="st-key-login_"] .stFormSubmitButton > button:hover {
+  background: #C9A227 !important;
+  border-color: #C9A227 !important;
+}
+
+/* ============================================================
+   KPI METRIC CARDS — Dark Gradient with Gold/Ivory
+============================================================ */
+.kpi-card {
+  background: linear-gradient(145deg, #1E2028 0%, #121317 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 16px !important;
+  padding: 1.35rem 1.5rem !important;
+  text-align: center !important;
+  color: #FAF9F6 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 10px 30px rgba(15,17,21,0.14) !important;
+  transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.kpi-card:hover { 
+  border-color: rgba(212, 175, 55, 0.5) !important; 
+  transform: translateY(-2px) !important; 
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 16px 48px -16px rgba(212, 175, 55, 0.15) !important;
+}
+.kpi-card .value { 
+  font-family: 'JetBrains Mono', monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: clamp(1.75rem, 3vw, 2.1rem) !important; 
+  font-weight: 700 !important; 
+  color: #C9A227 !important; 
+  display: block !important; 
+  margin-bottom: 0.25rem !important; 
+  line-height: 1.1 !important; 
+  letter-spacing: -0.02em !important;
+}
+.kpi-card .label { 
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 0.68rem !important; 
+  text-transform: uppercase !important; 
+  letter-spacing: 0.1em !important; 
+  color: #A1A1AA !important; 
+  display: block !important; 
+  font-weight: 600 !important; 
+}
+.kpi-card .sub { 
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 0.72rem !important; 
+  color: #C9A227 !important; 
+  font-weight: 600 !important; 
+  display: block !important; 
+  margin-top: 0.5rem !important; 
+}
+
+/* ============================================================
+   PIPELINE STEPPER — Refined Horizontal Progress Track
+============================================================ */
+.pipeline-stepper {
+  display: flex !important;
+  gap: 0 !important;
+  padding: 1.25rem 1.5rem !important;
+  background: linear-gradient(145deg, #1E2028 0%, #121317 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 16px !important;
+  overflow-x: auto !important;
+  position: relative !important;
+}
+.pipeline-stepper::before {
+  content: '' !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 3.5rem !important;
+  right: 3.5rem !important;
+  height: 2px !important;
+  background: linear-gradient(90deg, rgba(255,255,255,0.08) 0%, rgba(212,175,55,0.5) 50%, rgba(255,255,255,0.08) 100%) !important;
+  transform: translateY(-50%) !important;
+  z-index: 0 !important;
+}
+.pipeline-step {
+  flex: 1 !important;
+  min-width: 110px !important;
+  text-align: center !important;
+  padding: 0.75rem 0.5rem !important;
+  position: relative !important;
+  z-index: 1 !important;
+}
+.pipeline-dot {
+  width: 14px !important; 
+  height: 14px !important; 
+  border-radius: 50% !important;
+  margin: 0 auto 0.5rem !important; 
+  border: 2px solid rgba(255,255,255,0.12) !important;
+  background: #141518 !important; 
+  transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  position: relative !important;
+  box-shadow: 0 0 0 4px #141518 !important;
+}
+.pipeline-step.armed .pipeline-dot { 
+  background: #10B981 !important; 
+  border-color: #10B981 !important; 
+  box-shadow: 0 0 0 4px #141518, 0 0 12px rgba(16, 185, 129, 0.35) !important; 
+}
+.pipeline-step.queued .pipeline-dot { 
+  background: #D4AF37 !important; 
+  border-color: #D4AF37 !important; 
+  box-shadow: 0 0 0 4px #141518, 0 0 12px rgba(212, 175, 55, 0.25) !important; 
+}
+.pipeline-step.standby .pipeline-dot { 
+  background: #141518 !important; 
+  border-color: rgba(255,255,255,0.12) !important; 
+}
+.pipeline-label { 
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 0.68rem !important; 
+  text-transform: uppercase !important; 
+  letter-spacing: 0.08em !important; 
+  color: #71717A !important; 
+  font-weight: 600 !important; 
+  white-space: nowrap !important;
+}
+.pipeline-step.armed .pipeline-label { color: #10B981 !important; font-weight: 700 !important; }
+.pipeline-step.queued .pipeline-label { color: #D4AF37 !important; font-weight: 700 !important; }
+.pipeline-step.standby .pipeline-label { color: #71717A !important; }
+
+/* ============================================================
+   STATUS BADGES — Refined Editorial Style
+============================================================ */
+.tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0.175rem 0.625rem !important;
+  border-radius: 999px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 0.65rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  margin-right: 0.35rem !important;
+  margin-bottom: 0.25rem !important;
+}
+.tag-armed { background: rgba(16, 185, 129, 0.18) !important; color: #34D399 !important; border: 1px solid rgba(52, 211, 153, 0.4) !important; }
+.tag-standby { background: rgba(255, 255, 255, 0.08) !important; color: #E2E8F0 !important; border: 1px solid rgba(255, 255, 255, 0.18) !important; }
+.tag-draft { background: rgba(212, 175, 55, 0.12) !important; color: #B88A1A !important; border: 1px solid rgba(212, 175, 55, 0.25) !important; }
+.tag-needs_review { background: rgba(212, 175, 55, 0.12) !important; color: #C9A227 !important; border: 1px solid rgba(212, 175, 55, 0.25) !important; }
+.tag-approved { background: rgba(16, 185, 129, 0.12) !important; color: #059669 !important; border: 1px solid rgba(16, 185, 129, 0.25) !important; }
+.tag-rejected { background: rgba(239, 68, 68, 0.1) !important; color: #DC2626 !important; border: 1px solid rgba(239, 68, 68, 0.2) !important; }
+.tag-failed { background: rgba(148, 163, 184, 0.1) !important; color: #64748B !important; border: 1px solid rgba(148, 163, 184, 0.2) !important; }
+.tag-queued { background: rgba(212, 175, 55, 0.12) !important; color: #C9A227 !important; border: 1px solid rgba(212, 175, 55, 0.25) !important; }
+.tag-done { background: rgba(16, 185, 129, 0.12) !important; color: #059669 !important; border: 1px solid rgba(16, 185, 129, 0.25) !important; }
+
+/* ============================================================
+   BUTTONS — Tactile Micro-Interactions
+============================================================ */
+.stButton > button, .stFormSubmitButton > button {
+  border-radius: 10px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+  letter-spacing: 0.01em !important;
+  transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  border: 1px solid #E6E0D4 !important;
+  background: #FFFFFF !important;
+  color: #1A1A2E !important;
+  padding: 0.625rem 1.375rem !important;
+}
+.stButton > button:hover, .stFormSubmitButton > button:hover {
+  border-color: #C9A227 !important;
+  color: #1A1A2E !important;
+  background: #FEFEF8 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 2px 8px rgba(212, 175, 55, 0.1) !important;
+}
+.stButton > button:active, .stFormSubmitButton > button:active {
+  transform: translateY(0) !important;
+}
+.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {
+  background: linear-gradient(135deg, #2A2518 0%, #161512 100%) !important;
+  border-color: #D4AF37 !important;
+  color: #D4AF37 !important;
+  box-shadow: 0 0 0 1px #D4AF37 inset !important;
+}
+.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
+  background: linear-gradient(135deg, #1E2028 0%, #1A1B20 100%) !important;
+  border-color: #D4AF37 !important;
+  color: #D4AF37 !important;
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.25) !important;
+}
+.stButton > button[kind="secondary"] {
+  background: #FCFBF9 !important;
+  border-color: #E6E0D4 !important;
+  color: #1A1A2E !important;
+}
+.stButton > button[kind="secondary"]:hover {
+  background: #F3EFE6 !important;
+  border-color: #D4AF37 !important;
+  color: #1A1A2E !important;
+}
+
+/* ============================================================
+   INPUTS — Clean, Consistent, High-Contrast
+============================================================ */
+.stTextInput > div > div > input,
+.stTextArea > div > div > textarea,
+.stSelectbox > div > div,
+.stNumberInput > div > div > input {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E0D4 !important;
+  border-radius: 10px !important;
+  color: #1A1A2E !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 0.9rem !important;
+  padding: 0.625rem 0.875rem !important;
+  transition: all 120ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.stTextInput > div > div > input:focus,
+.stTextArea > div > div > textarea:focus,
+.stSelectbox > div > div:focus-within,
+.stNumberInput > div > div > input:focus {
+  border-color: #C9A227 !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+  outline: none !important;
+}
+.stSelectbox > div > div {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E0D4 !important;
+  border-radius: 10px !important;
+}
+.stTextArea > div > div > textarea {
+  min-height: 100px !important;
+  resize: vertical !important;
+  line-height: 1.6 !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+}
+.stToggle > label { 
+  color: #1A1A2E !important; 
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 500 !important;
 }
 
 /* ============================================================
@@ -2248,7 +2377,7 @@ def require_password() -> None:
     # Centered column for the login card
     _, col, _ = st.columns([1, 1.3, 1])
     with col:
-        with st.container(border=True):
+        with st.container(border=True, key="login_card"):
             # Login card marker for CSS targeting
             st.markdown('<div class="login-marker"></div>', unsafe_allow_html=True)
             
@@ -2419,55 +2548,53 @@ render_top_nav()
 @st_fragment
 def render_agent_fleet_section():
     """Live Agent Fleet — renders independently for instant updates."""
-    st.markdown('<div class="agent-card-marker"></div>', unsafe_allow_html=True)
-    
-    st.markdown("### Live Agent Fleet")
-    st.caption("Toggle caps and enablement. Changes apply to the next cron tick.")
-    
-    agents = fetch_agents()
-    if not agents:
-        st.caption("No agents registered.")
-    else:
-        cols = st.columns(2)
-        for idx, agent in enumerate(agents):
-            name = agent.get("name", "?")
-            enabled = bool(agent.get("enabled"))
-            cap = int(agent.get("daily_cap") or 1)
-            used = int(agent.get("runs_today") or 0)
-            schedule = agent.get("schedule") or "unspecified"
-            purpose = agent.get("purpose") or ""
-            progress = int((used / cap) * 100) if cap else 0
+    with st.container(border=True, key="dark_agent_fleet"):
+        st.markdown('<div class="agent-card-marker"></div>', unsafe_allow_html=True)
+        
+        st.markdown("### Live Agent Fleet")
+        st.caption("Toggle caps and enablement. Changes apply to the next cron tick.")
+        
+        agents = fetch_agents()
+        if not agents:
+            st.caption("No agents registered.")
+        else:
+            cols = st.columns(2)
+            for idx, agent in enumerate(agents):
+                name = agent.get("name", "?")
+                enabled = bool(agent.get("enabled"))
+                cap = int(agent.get("daily_cap") or 1)
+                used = int(agent.get("runs_today") or 0)
+                schedule = agent.get("schedule") or "unspecified"
+                purpose = agent.get("purpose") or ""
+                progress = int((used / cap) * 100) if cap else 0
 
-            with cols[idx % 2]:
-                with st.container(border=True):
-                    st.markdown('<div class="agent-card-marker"></div>', unsafe_allow_html=True)
-                    
-                    c_info, c_ctrl = st.columns([1.8, 1.2])
-                    with c_info:
-                        st.markdown(f"**{name}**")
-                        st.markdown(tag_html("armed" if enabled else "standby"), unsafe_allow_html=True)
-                        st.caption(purpose)
-                        st.caption(f"⏱️ Cron: {schedule}  |  📊 Runs Today: {used} / {cap}")
-                        st.progress(progress / 100)
-                    
-                    with c_ctrl:
-                        new_enabled = st.toggle("Armed", value=enabled, key=f"cmd_en_{name}")
-                        new_cap = st.number_input("Daily Cap", min_value=0, max_value=50, value=cap, key=f"cmd_cap_{name}", label_visibility="visible")
-                        if st.button("💾 Save", key=f"cmd_save_{name}", use_container_width=True, type="primary"):
-                            safe_upsert("agents", {"name": name, "enabled": new_enabled, "daily_cap": int(new_cap)}, "name")
-                            st.toast(f"✅ {name} updated")
-                            safe_rerun()
-                        if st.button("⚡ Run", key=f"cmd_run_{name}", use_container_width=True, type="secondary"):
-                            safe_insert("tasks", {"agent": name, "payload": {"quick_run": True}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
-                            st.toast(f"⚡ {name} queued")
-                            safe_rerun()
+                with cols[idx % 2]:
+                    with st.container(border=True, key=f"dark_agent_{name}"):
+                        c_info, c_ctrl = st.columns([1.8, 1.2])
+                        with c_info:
+                            st.markdown(f"**{name}**")
+                            st.markdown(tag_html("armed" if enabled else "standby"), unsafe_allow_html=True)
+                            st.caption(purpose)
+                            st.caption(f"⏱️ Cron: {schedule}  |  📊 Runs Today: {used} / {cap}")
+                            st.progress(progress / 100)
+                        
+                        with c_ctrl:
+                            new_enabled = st.toggle("Armed", value=enabled, key=f"cmd_en_{name}")
+                            new_cap = st.number_input("Daily Cap", min_value=0, max_value=50, value=cap, key=f"cmd_cap_{name}", label_visibility="visible")
+                            if st.button("💾 Save", key=f"cmd_save_{name}", use_container_width=True, type="primary"):
+                                safe_upsert("agents", {"name": name, "enabled": new_enabled, "daily_cap": int(new_cap)}, "name")
+                                st.toast(f"✅ {name} updated")
+                                safe_rerun()
+                            if st.button("⚡ Run", key=f"cmd_run_{name}", use_container_width=True, type="secondary"):
+                                safe_insert("tasks", {"agent": name, "payload": {"quick_run": True}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
+                                st.toast(f"⚡ {name} queued")
+                                safe_rerun()
 
 
 @st_fragment
 def render_task_dispatch_section():
     """Task Dispatch Studio & Active Queue — independent fragments."""
-    with st.container(border=True):
-        # Task Dispatch Studio marker for CSS light card styling
+    with st.container(border=True, key="light_dispatch_studio"):
         st.markdown('<div class="light-panel-marker"></div>', unsafe_allow_html=True)
         st.markdown("### Task Dispatch Studio")
         st.caption("Queue a natural-language instruction for any agent. Brand links the task to a voice profile.")
@@ -2507,33 +2634,31 @@ def render_task_dispatch_section():
                 if saved:
                     st.toast(f"Task queued for {target_agent}.")
                     if run_now:
-                        with st.status("Executing agent pipeline…", expanded=True) as status:
-                            try:
-                                proc = subprocess.run(
-                                    [sys.executable, "-m", "scripts.run_queued_tasks"],
-                                    cwd=str(ROOT_DIR),
-                                    capture_output=True,
-                                    text=True,
-                                    timeout=180,
-                                )
-                                if proc.stdout:
-                                    for line in proc.stdout.splitlines():
-                                        st.markdown(f'<div class="log-line {"ok" if "ok" in line.lower() else "inf"}">{line}</div>', unsafe_allow_html=True)
+                        log_container = st.container()
+                        try:
+                            proc = subprocess.run(
+                                [sys.executable, "-m", "scripts.run_queued_tasks"],
+                                cwd=str(ROOT_DIR),
+                                capture_output=True,
+                                text=True,
+                                timeout=180,
+                            )
+                            if proc.stdout:
+                                for line in proc.stdout.splitlines():
+                                    log_container.markdown(f'<div class="log-line ok">{line}</div>', unsafe_allow_html=True)
                                 if proc.stderr:
                                     for line in proc.stderr.splitlines():
-                                        st.markdown(f'<div class="log-line err">{line}</div>', unsafe_allow_html=True)
-                                status.update(label="Done.", state="complete")
-                            except subprocess.TimeoutExpired:
-                                status.update(label="Timed out (180s).", state="error")
-                            except Exception as exc:
-                                status.update(label=f"Error: {exc}", state="error")
-                            safe_rerun()
+                                        log_container.markdown(f'<div class="log-line err">{line}</div>', unsafe_allow_html=True)
+                        except subprocess.TimeoutExpired:
+                            log_container.markdown('<div class="log-line err">Timed out (180s).</div>', unsafe_allow_html=True)
+                        except Exception as exc:
+                            log_container.markdown(f'<div class="log-line err">Error: {exc}</div>', unsafe_allow_html=True)
+                        safe_rerun()
 
     st.divider()
 
     # ---- Active Task Queue ----
-    with st.container(border=True):
-        # Task Queue marker for CSS light card styling
+    with st.container(border=True, key="light_active_queue"):
         st.markdown('<div class="light-panel-marker"></div>', unsafe_allow_html=True)
         st.markdown("### Active Task Queue")
         tasks_q = safe_select("tasks", eq={"status": "queued"}, order="created_at", limit=20)
@@ -2547,7 +2672,7 @@ def render_task_dispatch_section():
                 t_payload = task.get("payload", {})
                 t_topic = (t_payload.get("text") or t_payload.get("topic") or "")[:80]
                 t_brand = t_payload.get("brand", "—")
-                with st.container(border=True):
+                with st.container(border=True, key=f"light_queue_{task.get('id', '?')}"):
                     c1, c2, c3 = st.columns([2, 1, 2])
                     with c1:
                         st.markdown(f"**{t_agent}** `{t_id}`")
@@ -2624,7 +2749,7 @@ def render_command_center() -> None:
     ]
     agent_map = {a["name"]: a for a in fetch_agents()}
     
-    # Build entire pipeline stepper as single HTML string
+    # Build entire pipeline stepper as single HTML string (FIX 3)
     stepper_html = ['<div class="pipeline-stepper">']
     for label, name in pipeline_agents:
         agent = agent_map.get(name)
@@ -2645,6 +2770,7 @@ def render_command_center() -> None:
             pipe_topic = st.text_area("Topic / Instructions", height=100, key="pipe_topic", placeholder="e.g. Zero-budget growth tactics for early-stage AI startups")
             if st.form_submit_button("🔗 Queue Full Pipeline", type="primary", use_container_width=True):
                 if pipe_topic.strip():
+                    # Queue research_agent first with pipeline flag
                     safe_insert("tasks", {"agent": "research_agent", "payload": {"text": pipe_topic.strip(), "brand": pipe_brand, "pipeline": True}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
                     st.toast("Full pipeline queued!")
                     safe_rerun()
@@ -2704,7 +2830,7 @@ def render_review_inbox() -> None:
         rows = [r for r in rows if search_query.lower() in (r.get("clean") or r.get("raw") or "").lower()]
 
     if not rows:
-        with st.container(border=True):
+        with st.container(border=True, key="dark_review_empty"):
             st.markdown(
                 '<div style="text-align:center;padding:3rem;">'
                 '<div style="font-size:2.5rem;margin-bottom:0.5rem;">📭</div>'
@@ -2723,7 +2849,7 @@ def render_review_inbox() -> None:
     col_list, col_reader = st.columns([1.1, 1.9], gap="large")
 
     with col_list:
-        with st.container(border=True):
+        with st.container(border=True, key="dark_review_list"):
             st.markdown("### Deliverable Feed")
             st.caption(f"{len(rows)} items · click to open")
             for row in rows:
@@ -2735,10 +2861,9 @@ def render_review_inbox() -> None:
                 ts = (row.get("created_at") or "")[:16]
                 title = (row.get("clean") or row.get("raw") or "")[:80]
                 
-                card_style = "background:#141518;border-color:#D4AF37;" if selected else ""
-                with st.container(border=True):
+                with st.container(border=True, key=f"dark_review_item_{oid}"):
                     st.markdown(
-                        f'<div style="{card_style}">'
+                        f'<div style="{("background:#141518;border-color:#D4AF37;" if selected else "")}">'
                         f'{tag_html(status)} '
                         f'<span style="font-weight:600;">{agent}</span> '
                         f'<span style="opacity:0.7;">· {brand}</span><br>'
@@ -2768,7 +2893,7 @@ def render_review_inbox() -> None:
             source_url = row.get("source_url")
             ts = row.get("created_at") or ""
 
-            with st.container(border=True):
+            with st.container(border=True, key="dark_review_reader"):
                 st.markdown(
                     f'<div class="meta-row">'
                     f'{tag_html(status)} '
@@ -2840,13 +2965,13 @@ def render_creative_studio() -> None:
     col_brands, col_notes = st.columns([1, 1], gap="large")
 
     with col_brands:
-        with st.container(border=True):
+        with st.container(border=True, key="dark_brand_studio"):
             st.markdown("### Brand Voice Directory")
             st.caption("View, edit, and create platform profiles.")
 
             for brand in fetch_brands():
                 bkey = brand.get("key", "?")
-                with st.container(border=True):
+                with st.container(border=True, key=f"dark_brand_{bkey}"):
                     st.markdown(f"**{brand.get('name', bkey)}** `({bkey})`")
                     with st.form(f"brand_form_{bkey}"):
                         name = st.text_input("Name", value=brand.get("name") or "", key=f"brand_name_{bkey}")
@@ -2880,7 +3005,7 @@ def render_creative_studio() -> None:
                         st.warning("Key and Name are required.")
 
     with col_notes:
-        with st.container(border=True):
+        with st.container(border=True, key="dark_notes_composer"):
             st.markdown("### Executive Notes & Journal Vault")
             st.caption("Save thoughts, ideas, strategies, and prompt drafts linked to brands.")
 
@@ -2917,7 +3042,7 @@ def render_creative_studio() -> None:
                     n_kind_val = note.get("kind") or "note"
                     n_brand_val = note.get("brand") or "—"
                     n_time = note.get("created_at") or ""
-                    with st.container(border=True):
+                    with st.container(border=True, key=f"dark_note_{n_id}"):
                         st.markdown(
                             f'<div class="meta-row">'
                             f'<span class="tag tag-{n_kind_val}">{n_kind_val.title()}</span> '
@@ -2979,15 +3104,15 @@ def render_analytics_ledger() -> None:
 
         c_left, c_right = st.columns(2)
         with c_left:
-            with st.container(border=True):
+            with st.container(border=True, key="dark_analytics_charts"):
                 st.markdown("### Calls by Provider")
                 st.bar_chart(provider_counts, x="provider", y="runs", use_container_width=True)
         with c_right:
-            with st.container(border=True):
+            with st.container(border=True, key="dark_analytics_charts_2"):
                 st.markdown("### Calls by Agent")
                 st.bar_chart(agent_calls, x="agent", y="total_calls", use_container_width=True)
     else:
-        with st.container(border=True):
+        with st.container(border=True, key="dark_analytics_empty"):
             st.caption("No usage recorded yet.")
 
     st.divider()
@@ -2996,7 +3121,7 @@ def render_analytics_ledger() -> None:
     l_col, r_col = st.columns([1.1, 1], gap="large")
 
     with l_col:
-        with st.container(border=True):
+        with st.container(border=True, key="dark_analytics_logs"):
             st.markdown("### Execution Log Stream")
             st.caption("Real-time backend agent telemetry (logs ordered by `time` DESC).")
             if not logs:
@@ -3020,7 +3145,7 @@ def render_analytics_ledger() -> None:
                     )
 
     with r_col:
-        with st.container(border=True):
+        with st.container(border=True, key="dark_analytics_ledger"):
             st.markdown("### Usage Ledger")
             st.caption("Provider accounting (ordered by `created_at` DESC).")
             if not usage:
