@@ -1162,7 +1162,7 @@ _CSS = """
 /* ============================================================
    GOOGLE FONTS IMPORT
 ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
 
 :root {
   /* ============================================================
@@ -1243,14 +1243,14 @@ _CSS = """
 }
 
 /* ============================================================
-   GOOGLE FONTS & EDITORIAL TYPOGRAPHY HIERARCHY
+   TYPOGRAPHY HIERARCHY — Plus Jakarta Sans Only
 ============================================================ */
 
 /* Global Font Loading & Smoothing */
 html, body, [data-testid="stAppViewContainer"] {
   background: #FAF9F6 !important;
   color: #1A1A2E !important;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;
   text-rendering: optimizeLegibility !important;
@@ -1268,47 +1268,47 @@ html, body, [data-testid="stAppViewContainer"] {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Editorial Typography Hierarchy */
+/* Editorial Typography Hierarchy — ALL Plus Jakarta Sans */
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Instrument Serif', Georgia, 'Iowan Old Style', serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
   color: #141518 !important;
-  letter-spacing: -0.02em !important;
-  line-height: 1.15 !important;
+  letter-spacing: -0.015em !important;
+  line-height: 1.2 !important;
 }
 
 h1 { 
-  font-size: clamp(1.85rem, 3vw, 2.35rem) !important; 
-  font-weight: 600 !important;
-  letter-spacing: -0.03em !important;
-  margin-bottom: 0.375rem !important; 
+  font-size: 2.35rem !important; 
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  margin-bottom: 0.5rem !important; 
 }
 h1 + .stMarkdown > p:first-child,
 h1 + .stCaption {
   font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 0.95rem !important;
+  font-size: 1.0rem !important;
   color: #71717A !important;
   font-weight: 400 !important;
   margin-top: -0.25rem !important;
   margin-bottom: 1.75rem !important;
-  line-height: 1.6 !important;
+  line-height: 1.55 !important;
 }
 
 h2 { 
-  font-size: clamp(1.25rem, 2vw, 1.5rem) !important; 
-  font-weight: 500 !important; 
+  font-size: 1.45rem !important; 
+  font-weight: 700 !important; 
   color: #141518 !important; 
-  margin-top: 2.25rem !important; 
-  margin-bottom: 1.125rem !important; 
+  margin-top: 2rem !important; 
+  margin-bottom: 1rem !important; 
 }
 
 h3 { 
-  font-size: 1.05rem !important; 
-  font-weight: 500 !important; 
+  font-size: 1.2rem !important; 
+  font-weight: 700 !important; 
   color: #141518 !important; 
   margin-bottom: 0.75rem !important; 
 }
 
-/* Global UI Font */
+/* Global UI Font — Plus Jakarta Sans everywhere */
 .stButton > button,
 .stFormSubmitButton > button,
 .stSelectbox, .stTextInput, .stTextArea, .stNumberInput,
@@ -1318,7 +1318,7 @@ h3 {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
-/* Monospace for Technical Data */
+/* Monospace for Technical Data — JetBrains Mono */
 code, kbd, samp,
 [data-testid="stCodeBlock"],
 .stCodeBlock,
@@ -1732,19 +1732,20 @@ span[class*="material-icons"],
 .tag-done { background: rgba(16, 185, 129, 0.12) !important; color: #059669 !important; border: 1px solid rgba(16, 185, 129, 0.25) !important; }
 
 /* ============================================================
-   BUTTONS — Tactile Micro-Interactions
+   BUTTONS — Tactile Micro-Interactions (Light Canvas Defaults)
 ============================================================ */
 .stButton > button, .stFormSubmitButton > button {
   border-radius: 10px !important;
   font-family: 'Plus Jakarta Sans', sans-serif !important;
   font-weight: 600 !important;
-  font-size: 0.875rem !important;
+  font-size: 1.0rem !important;
   letter-spacing: 0.01em !important;
   transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   border: 1px solid #E6E0D4 !important;
   background: #FFFFFF !important;
   color: #1A1A2E !important;
-  padding: 0.625rem 1.375rem !important;
+  padding: 0.75rem 1.5rem !important;
+  min-height: 44px !important;
 }
 .stButton > button:hover, .stFormSubmitButton > button:hover {
   border-color: #C9A227 !important;
@@ -1768,77 +1769,61 @@ span[class*="material-icons"],
   color: #D4AF37 !important;
   box-shadow: 0 4px 20px rgba(212, 175, 55, 0.25) !important;
 }
-.stButton > button[kind="secondary"] {
+.stButton > button[kind="secondary"], .stFormSubmitButton > button[kind="secondary"] {
   background: #FCFBF9 !important;
   border-color: #E6E0D4 !important;
   color: #1A1A2E !important;
 }
-.stButton > button[kind="secondary"]:hover {
+.stButton > button[kind="secondary"]:hover, .stFormSubmitButton > button[kind="secondary"]:hover {
   background: #F3EFE6 !important;
   border-color: #D4AF37 !important;
   color: #1A1A2E !important;
 }
 
 /* ============================================================
-   INPUTS — Clean, Consistent, High-Contrast
+   DARK MODULE BUTTON OVERRIDES — Dark Gradient Working Modules
 ============================================================ */
-.stTextInput > div > div > input,
-.stTextArea > div > div > textarea,
-.stSelectbox > div > div,
-.stNumberInput > div > div > input {
-  background: #FFFFFF !important;
-  border: 1px solid #E6E0D4 !important;
-  border-radius: 10px !important;
-  color: #1A1A2E !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 0.9rem !important;
-  padding: 0.625rem 0.875rem !important;
-  transition: all 120ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-.stTextInput > div > div > input:focus,
-.stTextArea > div > div > textarea:focus,
-.stSelectbox > div > div:focus-within,
-.stNumberInput > div > div > input:focus {
-  border-color: #C9A227 !important;
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
-  outline: none !important;
-}
-.stSelectbox > div > div {
-  background: #FFFFFF !important;
-  border: 1px solid #E6E0D4 !important;
-  border-radius: 10px !important;
-}
-.stTextArea > div > div > textarea {
-  min-height: 100px !important;
-  resize: vertical !important;
-  line-height: 1.6 !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-}
-.stToggle > label { 
-  color: #1A1A2E !important; 
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-weight: 500 !important;
-}
-
-/* Dark Card Inputs — Seamless blending into #1E2028 background */
-[class*="st-key-dark_"] .stNumberInput > div > div > input,
-[class*="st-key-dark_"] .stTextInput > div > div > input,
-[class*="st-key-dark_"] .stSelectbox > div > div,
-[class*="st-key-dark_"] .stTextArea > div > div > textarea,
-[class*="st-key-dark_"] .stNumberInput > div > div > input,
-[class*="st-key-dark_"] .stTextInput > div > div > input,
-[class*="st-key-dark_"] .stSelectbox > div > div,
-[class*="st-key-dark_"] .stTextArea > div > div > textarea {
-  background: #252832 !important;
-  border: 1px solid rgba(255,255,255,0.16) !important;
+[class*="st-key-dark_"] .stButton > button,
+[class*="st-key-dark_"] .stFormSubmitButton > button {
+  background: #181B22 !important;
+  border: 1px solid rgba(212, 175, 55, 0.55) !important;
   color: #FFFFFF !important;
-  border-radius: 10px !important;
+  font-size: 1.0rem !important;
+  min-height: 44px !important;
 }
-[class*="st-key-dark_"] .stNumberInput > div > div > input:focus,
-[class*="st-key-dark_"] .stTextInput > div > div > input:focus,
-[class*="st-key-dark_"] .stSelectbox > div > div:focus-within {
-  border-color: #C9A227 !important;
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+[class*="st-key-dark_"] .stButton > button:hover,
+[class*="st-key-dark_"] .stFormSubmitButton > button:hover {
+  background: #1E222A !important;
+  border-color: #D4AF37 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.2) !important;
+}
+[class*="st-key-dark_"] .stButton > button[kind="primary"],
+[class*="st-key-dark_"] .stFormSubmitButton > button[kind="primary"] {
+  background: #E5BE49 !important;
+  border-color: #E5BE49 !important;
+  color: #101217 !important;
+  font-weight: 700 !important;
+}
+[class*="st-key-dark_"] .stButton > button[kind="primary"]:hover,
+[class*="st-key-dark_"] .stFormSubmitButton > button[kind="primary"]:hover {
+  background: #D4AF37 !important;
+  border-color: #D4AF37 !important;
+  color: #101217 !important;
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.35) !important;
+}
+[class*="st-key-dark_"] .stButton > button[kind="secondary"],
+[class*="st-key-dark_"] .stFormSubmitButton > button[kind="secondary"] {
+  background: #181B22 !important;
+  border-color: rgba(212, 175, 55, 0.55) !important;
+  color: #FFFFFF !important;
+}
+[class*="st-key-dark_"] .stButton > button[kind="secondary"]:hover,
+[class*="st-key-dark_"] .stFormSubmitButton > button[kind="secondary"]:hover {
+  background: #1E222A !important;
+  border-color: #D4AF37 !important;
+  color: #FFFFFF !important;
 }
 
 /* ============================================================
@@ -1875,32 +1860,13 @@ span[class*="material-icons"],
 [class*="st-key-dark_"] .stNumberInput label,
 [class*="st-key-dark_"] .stToggle label,
 [class*="st-key-dark_"] .stSelectbox label {
-  color: #FAF9F6 !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  font-size: 0.98rem !important;
 }
 [class*="st-key-dark_"] .stProgress > div > div > div {
   background: #D4AF37 !important;
 }
-[class*="st-key-dark_"] .stButton > button[kind="primary"] {
-  background: #1F2229 !important;
-  border-color: rgba(212, 175, 55, 0.55) !important;
-  color: #D4AF37 !important;
-}
-[class*="st-key-dark_"] .stButton > button[kind="primary"]:hover {
-  background: #272C35 !important;
-  border-color: #D4AF37 !important;
-}
-[class*="st-key-dark_"] .stButton > button[kind="secondary"] {
-  background: #D4AF37 !important;
-  color: #141518 !important;
-  font-weight: 700 !important;
-  border: none !important;
-}
-[class*="st-key-dark_"] .stButton > button[kind="secondary"]:hover {
-  background: #C9A227 !important;
-}
-
-/* Dark Card Inputs — Seamless blending */
-[class*="st-key-dark_"] .stNumberInput > div > div > input,
 [class*="st-key-dark_"] .stTextInput > div > div > input,
 [class*="st-key-dark_"] .stSelectbox > div > div,
 [class*="st-key-dark_"] .stTextArea > div > div > textarea {
@@ -2140,19 +2106,20 @@ span[class*="material-icons"],
 .tag-done { background: rgba(16, 185, 129, 0.12) !important; color: #059669 !important; border: 1px solid rgba(16, 185, 129, 0.25) !important; }
 
 /* ============================================================
-   BUTTONS — Tactile Micro-Interactions
+   BUTTONS — Tactile Micro-Interactions (Light Canvas Defaults)
 ============================================================ */
 .stButton > button, .stFormSubmitButton > button {
   border-radius: 10px !important;
   font-family: 'Plus Jakarta Sans', sans-serif !important;
   font-weight: 600 !important;
-  font-size: 0.875rem !important;
+  font-size: 1.0rem !important;
   letter-spacing: 0.01em !important;
   transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   border: 1px solid #E6E0D4 !important;
   background: #FFFFFF !important;
   color: #1A1A2E !important;
-  padding: 0.625rem 1.375rem !important;
+  padding: 0.75rem 1.5rem !important;
+  min-height: 44px !important;
 }
 .stButton > button:hover, .stFormSubmitButton > button:hover {
   border-color: #C9A227 !important;
@@ -2176,56 +2143,15 @@ span[class*="material-icons"],
   color: #D4AF37 !important;
   box-shadow: 0 4px 20px rgba(212, 175, 55, 0.25) !important;
 }
-.stButton > button[kind="secondary"] {
+.stButton > button[kind="secondary"], .stFormSubmitButton > button[kind="secondary"] {
   background: #FCFBF9 !important;
   border-color: #E6E0D4 !important;
   color: #1A1A2E !important;
 }
-.stButton > button[kind="secondary"]:hover {
+.stButton > button[kind="secondary"]:hover, .stFormSubmitButton > button[kind="secondary"]:hover {
   background: #F3EFE6 !important;
   border-color: #D4AF37 !important;
   color: #1A1A2E !important;
-}
-
-/* ============================================================
-   INPUTS — Clean, Consistent, High-Contrast
-============================================================ */
-.stTextInput > div > div > input,
-.stTextArea > div > div > textarea,
-.stSelectbox > div > div,
-.stNumberInput > div > div > input {
-  background: #FFFFFF !important;
-  border: 1px solid #E6E0D4 !important;
-  border-radius: 10px !important;
-  color: #1A1A2E !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 0.9rem !important;
-  padding: 0.625rem 0.875rem !important;
-  transition: all 120ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-.stTextInput > div > div > input:focus,
-.stTextArea > div > div > textarea:focus,
-.stSelectbox > div > div:focus-within,
-.stNumberInput > div > div > input:focus {
-  border-color: #C9A227 !important;
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
-  outline: none !important;
-}
-.stSelectbox > div > div {
-  background: #FFFFFF !important;
-  border: 1px solid #E6E0D4 !important;
-  border-radius: 10px !important;
-}
-.stTextArea > div > div > textarea {
-  min-height: 100px !important;
-  resize: vertical !important;
-  line-height: 1.6 !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-}
-.stToggle > label { 
-  color: #1A1A2E !important; 
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-weight: 500 !important;
 }
 
 /* ============================================================
@@ -2547,7 +2473,7 @@ render_top_nav()
 # ===========================================================================
 @st_fragment
 def render_agent_fleet_section():
-    """Live Agent Fleet — renders independently for instant updates."""
+    """Live Agent Fleet — renders independently for instant updates. Vertical stack, full width."""
     with st.container(border=True, key="dark_agent_fleet"):
         st.markdown('<div class="agent-card-marker"></div>', unsafe_allow_html=True)
         
@@ -2558,8 +2484,7 @@ def render_agent_fleet_section():
         if not agents:
             st.caption("No agents registered.")
         else:
-            cols = st.columns(2)
-            for idx, agent in enumerate(agents):
+            for agent in agents:
                 name = agent.get("name", "?")
                 enabled = bool(agent.get("enabled"))
                 cap = int(agent.get("daily_cap") or 1)
@@ -2568,34 +2493,34 @@ def render_agent_fleet_section():
                 purpose = agent.get("purpose") or ""
                 progress = int((used / cap) * 100) if cap else 0
 
-                with cols[idx % 2]:
-                    with st.container(border=True, key=f"dark_agent_{name}"):
-                        c_info, c_ctrl = st.columns([1.8, 1.2])
-                        with c_info:
-                            st.markdown(f"**{name}**")
-                            st.markdown(tag_html("armed" if enabled else "standby"), unsafe_allow_html=True)
-                            st.caption(purpose)
-                            st.caption(f"⏱️ Cron: {schedule}  |  📊 Runs Today: {used} / {cap}")
-                            st.progress(progress / 100)
-                        
-                        with c_ctrl:
-                            new_enabled = st.toggle("Armed", value=enabled, key=f"cmd_en_{name}")
-                            new_cap = st.number_input("Daily Cap", min_value=0, max_value=50, value=cap, key=f"cmd_cap_{name}", label_visibility="visible")
-                            if st.button("💾 Save", key=f"cmd_save_{name}", use_container_width=True, type="primary"):
-                                safe_upsert("agents", {"name": name, "enabled": new_enabled, "daily_cap": int(new_cap)}, "name")
-                                st.toast(f"✅ {name} updated")
-                                safe_rerun()
-                            if st.button("⚡ Run", key=f"cmd_run_{name}", use_container_width=True, type="secondary"):
-                                safe_insert("tasks", {"agent": name, "payload": {"quick_run": True}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
-                                st.toast(f"⚡ {name} queued")
-                                safe_rerun()
+                with st.container(border=True, key=f"dark_agent_{name}"):
+                    info_col, cap_col, action_col = st.columns([2.2, 1.1, 1.2])
+                    with info_col:
+                        st.markdown(f"**{name}**")
+                        st.markdown(tag_html("armed" if enabled else "standby"), unsafe_allow_html=True)
+                        st.caption(purpose)
+                        st.caption(f"⏱️ Cron: {schedule}  |  📊 Runs Today: {used} / {cap}")
+                        st.progress(progress / 100)
+                    
+                    with cap_col:
+                        new_enabled = st.toggle("Armed", value=enabled, key=f"cmd_en_{name}")
+                        new_cap = st.number_input("Daily Cap", min_value=0, max_value=50, value=cap, key=f"cmd_cap_{name}", label_visibility="visible")
+                    
+                    with action_col:
+                        if st.button("💾 Save", key=f"cmd_save_{name}", use_container_width=True, type="primary"):
+                            safe_upsert("agents", {"name": name, "enabled": new_enabled, "daily_cap": int(new_cap)}, "name")
+                            st.toast(f"✅ {name} updated")
+                            safe_rerun()
+                        if st.button("⚡ Run", key=f"cmd_run_{name}", use_container_width=True, type="secondary"):
+                            safe_insert("tasks", {"agent": name, "payload": {"quick_run": True}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
+                            st.toast(f"⚡ {name} queued")
+                            safe_rerun()
 
 
 @st_fragment
 def render_task_dispatch_section():
-    """Task Dispatch Studio & Active Queue — independent fragments."""
-    with st.container(border=True, key="light_dispatch_studio"):
-        st.markdown('<div class="light-panel-marker"></div>', unsafe_allow_html=True)
+    """Task Dispatch Studio & Active Queue — independent fragments. Dark modules."""
+    with st.container(border=True, key="dark_dispatch_studio"):
         st.markdown("### Task Dispatch Studio")
         st.caption("Queue a natural-language instruction for any agent. Brand links the task to a voice profile.")
 
@@ -2658,8 +2583,7 @@ def render_task_dispatch_section():
     st.divider()
 
     # ---- Active Task Queue ----
-    with st.container(border=True, key="light_active_queue"):
-        st.markdown('<div class="light-panel-marker"></div>', unsafe_allow_html=True)
+    with st.container(border=True, key="dark_active_queue"):
         st.markdown("### Active Task Queue")
         tasks_q = safe_select("tasks", eq={"status": "queued"}, order="created_at", limit=20)
         if not tasks_q:
@@ -2672,7 +2596,7 @@ def render_task_dispatch_section():
                 t_payload = task.get("payload", {})
                 t_topic = (t_payload.get("text") or t_payload.get("topic") or "")[:80]
                 t_brand = t_payload.get("brand", "—")
-                with st.container(border=True, key=f"light_queue_{task.get('id', '?')}"):
+                with st.container(border=True, key=f"dark_queue_{task.get('id', '?')}"):
                     c1, c2, c3 = st.columns([2, 1, 2])
                     with c1:
                         st.markdown(f"**{t_agent}** `{t_id}`")
@@ -2799,24 +2723,25 @@ def render_review_inbox() -> None:
     st.title("Review Inbox")
     st.caption("Split-screen curated deliverables vault — read, approve, hand off.")
 
-    # ---- Filters ----
-    brands = fetch_brands()
-    brand_keys = ["(all brands)"] + [b.get("key") for b in fetch_brands() if b.get("key")]
-    statuses = ["all", "needs_review", "draft", "approved", "rejected", "failed", "skipped"]
+    # ---- Filters (Dark Module) ----
+    with st.container(border=True, key="dark_review_filters"):
+        brands = fetch_brands()
+        brand_keys = ["(all brands)"] + [b.get("key") for b in fetch_brands() if b.get("key")]
+        statuses = ["all", "needs_review", "draft", "approved", "rejected", "failed", "skipped"]
 
-    f1, f2, f3, f4 = st.columns([1.2, 1.2, 1.2, 1])
-    with f1:
-        filter_brand = st.selectbox("Brand", brand_keys, key="rib_brand")
-    with f2:
-        filter_status = st.selectbox("Status", statuses, index=0, key="rib_status")
-    with f3:
-        filter_agent = st.selectbox("Agent", ["(all agents)"] + [a.get("name") for a in fetch_agents() if a.get("name")], key="rib_agent")
-    with f4:
-        st.write("")
-        if st.button("🔄 Refresh", key="rib_refresh", use_container_width=True):
-            safe_rerun()
+        f1, f2, f3, f4 = st.columns([1.2, 1.2, 1.2, 1])
+        with f1:
+            filter_brand = st.selectbox("Brand", brand_keys, key="rib_brand")
+        with f2:
+            filter_status = st.selectbox("Status", statuses, index=0, key="rib_status")
+        with f3:
+            filter_agent = st.selectbox("Agent", ["(all agents)"] + [a.get("name") for a in fetch_agents() if a.get("name")], key="rib_agent")
+        with f4:
+            st.write("")
+            if st.button("🔄 Refresh", key="rib_refresh", use_container_width=True):
+                safe_rerun()
 
-    search_query = st.text_input("Search", placeholder="Search in deliverables…", key="rib_search")
+        search_query = st.text_input("Search", placeholder="Search in deliverables…", key="rib_search")
 
     # ---- Fetch ----
     rows = safe_select("outputs", order="created_at", desc=True, limit=300)
@@ -3005,48 +2930,58 @@ def render_creative_studio() -> None:
                         st.warning("Key and Name are required.")
 
     with col_notes:
-        with st.container(border=True, key="dark_notes_composer"):
-            st.markdown("### Executive Notes & Journal Vault")
-            st.caption("Save thoughts, ideas, strategies, and prompt drafts linked to brands.")
+        with st.container(border=True, key="dark_notes_vault"):
+            st.markdown("### Notes Vault")
+            st.caption("Freeform capture for thoughts, ideas, strategies, and prompt drafts.")
 
-            brand_keys = ["(none)"] + [b.get("key") for b in fetch_brands() if b.get("key")]
-
+            # Composer with freeform template
             with st.form("note_form"):
-                n_brand = st.selectbox("Link to brand", brand_keys, key="note_brand")
-                n_kind = st.selectbox("Kind", ["Idea", "Strategy", "Prompt", "Todo"], key="note_kind")
-                n_body = st.text_area("Note", height=160, key="note_body", placeholder="Capture a thought, idea, or strategy draft…")
-                n_submit = st.form_submit_button("✨ Save Note", use_container_width=True, type="primary")
+                n_title = st.text_input("Title", key="note_title", placeholder="Note title…")
+                n_tag = st.text_input("Tag", key="note_tag", value="Note", placeholder="e.g. Idea, Strategy, Todo…")
+                
+                col_tpl, col_save = st.columns([1, 1])
+                with col_tpl:
+                    load_template = st.form_submit_button("📄 Load Blank Template", use_container_width=True)
+                with col_save:
+                    n_submit = st.form_submit_button("✨ Save Note", use_container_width=True, type="primary")
+                
+                n_body = st.text_area("Note", height=220, key="note_body", placeholder="Write anything here…")
+
+            # Handle template load (sets session state for body)
+            if load_template:
+                st.session_state["note_body"] = "## Thought\n\n## Action\n\n## Key Takeaway"
+                safe_rerun()
 
             if n_submit:
                 if not n_body.strip():
                     st.warning("Write something before saving.")
                 else:
-                    row = {"body": n_body.strip(), "brand": None if n_brand == "(none)" else n_brand, "kind": n_kind.lower(), "created_at": datetime.utcnow().isoformat()}
+                    body_content = f"# {n_title}\n\n{n_body}" if n_title.strip() else n_body
+                    row = {"body": body_content.strip(), "brand": "", "kind": n_tag.strip() or "Note", "created_at": datetime.utcnow().isoformat()}
                     safe_insert("notes", row)
                     st.toast("Note saved.")
+                    # Clear form
+                    st.session_state["note_title"] = ""
+                    st.session_state["note_tag"] = "Note"
+                    st.session_state["note_body"] = ""
                     safe_rerun()
 
             st.divider()
-            st.markdown("#### Recent Notes")
+            st.markdown("#### Saved Notes")
             notes = safe_select("notes", order="created_at", desc=True, limit=30)
 
             if not notes:
                 st.caption("No notes yet.")
             else:
-                kind_filter = st.selectbox("Filter by kind", ["All", "Idea", "Strategy", "Prompt", "Todo"], key="note_filter")
-                filtered = notes if kind_filter == "All" else [n for n in notes if n.get("kind", "").lower() == kind_filter.lower()]
-                
-                for note in filtered:
+                for note in notes:
                     n_id = note.get("id", "?")
                     n_body_text = note.get("body") or ""
-                    n_kind_val = note.get("kind") or "note"
-                    n_brand_val = note.get("brand") or "—"
+                    n_kind_val = note.get("kind") or "Note"
                     n_time = note.get("created_at") or ""
                     with st.container(border=True, key=f"dark_note_{n_id}"):
                         st.markdown(
                             f'<div class="meta-row">'
-                            f'<span class="tag tag-{n_kind_val}">{n_kind_val.title()}</span> '
-                            f'<span style="font-weight:600;">{n_brand_val}</span> '
+                            f'<span class="tag tag-{n_kind_val.lower()}">{n_kind_val}</span> '
                             f'<span style="opacity:0.6;">{n_time[:16]}</span>'
                             f'</div>',
                             unsafe_allow_html=True,
