@@ -140,9 +140,16 @@ def _merge_remote_into_local(remote_data: list, local_list: list, key: str = "id
     merged.update(remote_map)
     return list(merged.values())
 
+def _cleanup_stale_brands(state: dict) -> dict:
+    """Remove stale brands (velvet, etc.) from local state, keep only the 4 canonical brands."""
+    VALID_BRAND_KEYS = {"personal", "growth", "edivic", "nowrides"}
+    if "brands" in state and isinstance(state["brands"], list):
+        state["brands"] = [b for b in state["brands"] if b.get("key") in VALID_BRAND_KEYS]
+    return state
+
 # Initialize local state in session_state
 if "local_state" not in st.session_state:
-    st.session_state.local_state = _load_local_state()
+    st.session_state.local_state = _cleanup_stale_brands(_load_local_state())
 
 # ---------------------------------------------------------------------------
 # Default Agent Fleet (7 built-in agents) — Always available, never empty
@@ -158,10 +165,10 @@ DEFAULT_AGENTS = [
 ]
 
 DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
+    {"key": "personal", "name": "Personal", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
+    {"key": "growth", "name": "Growth", "voice": "direct and actionable; coaches habits, communication, discipline, execution", "audience": "operators and builders seeking personal growth systems", "platforms": "x, linkedin, newsletter", "always": "concrete frameworks, measurable habits, zero fluff", "never": "vague motivation, guru speak, engagement bait"},
+    {"key": "edivic", "name": "Edivic", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
     {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
 ]
 
 # ---------------------------------------------------------------------------
@@ -323,10 +330,10 @@ DEFAULT_AGENTS = [
 ]
 
 DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
+    {"key": "personal", "name": "Personal", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
+    {"key": "growth", "name": "Growth", "voice": "direct and actionable; coaches habits, communication, discipline, execution", "audience": "operators and builders seeking personal growth systems", "platforms": "x, linkedin, newsletter", "always": "concrete frameworks, measurable habits, zero fluff", "never": "vague motivation, guru speak, engagement bait"},
+    {"key": "edivic", "name": "Edivic", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
     {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
 ]
 
 # ---------------------------------------------------------------------------
@@ -488,10 +495,10 @@ DEFAULT_AGENTS = [
 ]
 
 DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
+    {"key": "personal", "name": "Personal", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
+    {"key": "growth", "name": "Growth", "voice": "direct and actionable; coaches habits, communication, discipline, execution", "audience": "operators and builders seeking personal growth systems", "platforms": "x, linkedin, newsletter", "always": "concrete frameworks, measurable habits, zero fluff", "never": "vague motivation, guru speak, engagement bait"},
+    {"key": "edivic", "name": "Edivic", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
     {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
 ]
 
 # ---------------------------------------------------------------------------
@@ -653,10 +660,10 @@ DEFAULT_AGENTS = [
 ]
 
 DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
+    {"key": "personal", "name": "Personal", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
+    {"key": "growth", "name": "Growth", "voice": "direct and actionable; coaches habits, communication, discipline, execution", "audience": "operators and builders seeking personal growth systems", "platforms": "x, linkedin, newsletter", "always": "concrete frameworks, measurable habits, zero fluff", "never": "vague motivation, guru speak, engagement bait"},
+    {"key": "edivic", "name": "Edivic", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
     {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
 ]
 
 # ---------------------------------------------------------------------------
@@ -818,10 +825,10 @@ DEFAULT_AGENTS = [
 ]
 
 DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
+    {"key": "personal", "name": "Personal", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
+    {"key": "growth", "name": "Growth", "voice": "direct and actionable; coaches habits, communication, discipline, execution", "audience": "operators and builders seeking personal growth systems", "platforms": "x, linkedin, newsletter", "always": "concrete frameworks, measurable habits, zero fluff", "never": "vague motivation, guru speak, engagement bait"},
+    {"key": "edivic", "name": "Edivic", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
     {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
 ]
 
 # ---------------------------------------------------------------------------
@@ -983,10 +990,10 @@ DEFAULT_AGENTS = [
 ]
 
 DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
+    {"key": "personal", "name": "Personal", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
+    {"key": "growth", "name": "Growth", "voice": "direct and actionable; coaches habits, communication, discipline, execution", "audience": "operators and builders seeking personal growth systems", "platforms": "x, linkedin, newsletter", "always": "concrete frameworks, measurable habits, zero fluff", "never": "vague motivation, guru speak, engagement bait"},
+    {"key": "edivic", "name": "Edivic", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
     {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
 ]
 
 # ---------------------------------------------------------------------------
@@ -1148,10 +1155,10 @@ DEFAULT_AGENTS = [
 ]
 
 DEFAULT_BRANDS = [
-    {"key": "edivic", "name": "EDIVIC", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
+    {"key": "personal", "name": "Personal", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
+    {"key": "growth", "name": "Growth", "voice": "direct and actionable; coaches habits, communication, discipline, execution", "audience": "operators and builders seeking personal growth systems", "platforms": "x, linkedin, newsletter", "always": "concrete frameworks, measurable habits, zero fluff", "never": "vague motivation, guru speak, engagement bait"},
+    {"key": "edivic", "name": "Edivic", "voice": "direct and technical; explains the mechanism, not the hype", "audience": "technical founders and operators evaluating AI tooling", "platforms": "linkedin, x, newsletter", "always": "concrete numbers, working examples, plain language", "never": "buzzwords, unsupported claims, engagement bait"},
     {"key": "nowrides", "name": "NowRides", "voice": "warm and practical; speaks to operators, not investors", "audience": "mobility operators and small fleet owners", "platforms": "linkedin, x, newsletter", "always": "real operational detail, cost per unit, plain language", "never": "hype, vanity metrics, jargon"},
-    {"key": "velvet", "name": "Velvet", "voice": "elegant and understated; luxury without pretension", "audience": "premium lifestyle audience", "platforms": "linkedin, instagram, newsletter", "always": "refined tone, quality signals, restraint", "never": "loud, mass-market, discount language"},
-    {"key": "personal", "name": "Rishi (Personal)", "voice": "first-person, honest, builds in public, admits what broke", "audience": "founders and builders following the journey", "platforms": "x, linkedin, newsletter", "always": "specific lessons, real numbers, one clear takeaway", "never": "guru tone, fake certainty, emoji walls"},
 ]
 
 # ---------------------------------------------------------------------------
@@ -1515,10 +1522,10 @@ html, body, [data-testid="stAppViewContainer"] {
   box-shadow: 0 4px 16px rgba(212, 175, 55, 0.15) !important;
 }
 
-/* Adjust main container to account for fixed top bars */
+/* Adjust main container to account for fixed top bars — TIGHTER RHYTHM */
 [data-testid="stMainBlockContainer"] {
   background: transparent !important;
-  padding-top: 128px !important;
+  padding-top: 120px !important;
   max-width: 1580px !important;
   animation: fadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
@@ -1835,12 +1842,13 @@ span[class*="material-icons"],
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 18px !important;
   padding: 20px 22px !important;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16) !important;
-  transition: transform 0.18s ease, border-color 0.18s ease !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 12px 30px rgba(15,23,42,0.14) !important;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
   color: #FAF9F6 !important;
 }
 [class*="st-key-dark_"]:hover {
-  border-color: rgba(212, 175, 55, 0.45) !important;
+  border-color: rgba(212, 175, 55, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 16px 40px rgba(15,23,42,0.18) !important;
 }
 [class*="st-key-dark_"] * {
   color: #FAF9F6 !important;
@@ -1867,19 +1875,62 @@ span[class*="material-icons"],
 [class*="st-key-dark_"] .stProgress > div > div > div {
   background: #D4AF37 !important;
 }
+
+/* Dark module inputs — #232834 fill, white text, gold focus */
 [class*="st-key-dark_"] .stTextInput > div > div > input,
+[class*="st-key-dark_"] .stTextArea > div > div > textarea,
 [class*="st-key-dark_"] .stSelectbox > div > div,
-[class*="st-key-dark_"] .stTextArea > div > div > textarea {
-  background: #1E2025 !important;
-  border: 1px solid rgba(255,255,255,0.12) !important;
-  color: #FAF9F6 !important;
-  border-radius: 12px !important;
+[class*="st-key-dark_"] .stNumberInput > div > div > input {
+  background: #232834 !important;
+  border: 1px solid rgba(255,255,255,0.16) !important;
+  color: #FFFFFF !important;
+  border-radius: 10px !important;
+  min-height: 44px !important;
+  font-size: 1.0rem !important;
+  padding: 0.75rem 1rem !important;
 }
-[class*="st-key-dark_"] .stNumberInput > div > div > input:focus,
 [class*="st-key-dark_"] .stTextInput > div > div > input:focus,
-[class*="st-key-dark_"] .stSelectbox > div > div:focus-within {
+[class*="st-key-dark_"] .stTextArea > div > div > textarea:focus,
+[class*="st-key-dark_"] .stSelectbox > div > div:focus-within,
+[class*="st-key-dark_"] .stNumberInput > div > div > input:focus {
   border-color: #D4AF37 !important;
   box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+}
+[class*="st-key-dark_"] .stTextInput > div > div > input::placeholder,
+[class*="st-key-dark_"] .stTextArea > div > div > textarea::placeholder {
+  color: #94A3B8 !important;
+}
+[class*="st-key-dark_"] .stSelectbox > div > div {
+  background: #232834 !important;
+  border: 1px solid rgba(255,255,255,0.16) !important;
+  color: #FFFFFF !important;
+  min-height: 44px !important;
+}
+
+/* Dark module selectbox dropdown menu — ensure dark theme */
+[class*="st-key-dark_"] .stSelectbox [data-baseweb="popover"] {
+  background: #1b1e26 !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+}
+[class*="st-key-dark_"] .stSelectbox [data-baseweb="popover"] * {
+  color: #FAF9F6 !important;
+}
+[class*="st-key-dark_"] .stSelectbox [data-baseweb="menu"] div[role="option"] {
+  background: transparent !important;
+  color: #FAF9F6 !important;
+}
+[class*="st-key-dark_"] .stSelectbox [data-baseweb="menu"] div[role="option"]:hover,
+[class*="st-key-dark_"] .stSelectbox [data-baseweb="menu"] div[role="option"][aria-selected="true"] {
+  background: #232834 !important;
+  color: #D4AF37 !important;
+}
+
+/* Dark module toggle */
+[class*="st-key-dark_"] .stToggle > label { 
+  color: #FFFFFF !important; 
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 0.98rem !important;
 }
 
 /* Light Panel Cards — Clean White/Alabaster */
@@ -2524,14 +2575,16 @@ def render_task_dispatch_section():
         st.markdown("### Task Dispatch Studio")
         st.caption("Queue a natural-language instruction for any agent. Brand links the task to a voice profile.")
 
-        brands = fetch_brands()
-        brand_keys = [b.get("key") for b in fetch_brands() if b.get("key")]
+        # Canonical brand order for dropdown
+        BRAND_KEYS = ["personal", "growth", "edivic", "nowrides"]
+        all_brands = {b.get("key"): b for b in fetch_brands()}
+        brand_keys = [k for k in BRAND_KEYS if k in all_brands]
         agent_names = [a.get("name") for a in fetch_agents() if a.get("name")]
 
         with st.form("cmd_task_form"):
             c_brand, c_agent = st.columns(2)
             with c_brand:
-                target_brand = st.selectbox("Brand", brand_keys or ["edivic"], key="cmd_brand")
+                target_brand = st.selectbox("Brand", brand_keys or ["personal"], key="cmd_brand")
             with c_agent:
                 target_agent = st.selectbox("Agent", agent_names or ["research_agent"], key="cmd_agent")
             instructions = st.text_area(
@@ -2690,7 +2743,10 @@ def render_command_center() -> None:
     with st.expander("🔗 Queue Full End-to-End Pipeline", expanded=False):
         st.caption("Queue a single topic across the full 7-agent pipeline.")
         with st.form("pipeline_form"):
-            pipe_brand = st.selectbox("Brand", [b.get("key") for b in fetch_brands() if b.get("key")] or ["edivic"], key="pipe_brand")
+            BRAND_KEYS = ["personal", "growth", "edivic", "nowrides"]
+            all_brands = {b.get("key"): b for b in fetch_brands()}
+            pipe_brand_keys = [k for k in BRAND_KEYS if k in all_brands]
+            pipe_brand = st.selectbox("Brand", pipe_brand_keys or ["personal"], key="pipe_brand")
             pipe_topic = st.text_area("Topic / Instructions", height=100, key="pipe_topic", placeholder="e.g. Zero-budget growth tactics for early-stage AI startups")
             if st.form_submit_button("🔗 Queue Full Pipeline", type="primary", use_container_width=True):
                 if pipe_topic.strip():
@@ -2725,8 +2781,9 @@ def render_review_inbox() -> None:
 
     # ---- Filters (Dark Module) ----
     with st.container(border=True, key="dark_review_filters"):
-        brands = fetch_brands()
-        brand_keys = ["(all brands)"] + [b.get("key") for b in fetch_brands() if b.get("key")]
+        BRAND_KEYS = ["personal", "growth", "edivic", "nowrides"]
+        all_brands = {b.get("key"): b for b in fetch_brands()}
+        brand_keys = ["(all brands)"] + [k for k in BRAND_KEYS if k in all_brands]
         statuses = ["all", "needs_review", "draft", "approved", "rejected", "failed", "skipped"]
 
         f1, f2, f3, f4 = st.columns([1.2, 1.2, 1.2, 1])
@@ -2884,50 +2941,35 @@ def render_creative_studio() -> None:
     st.title("Studio & Notes")
     st.caption("Brand voice directory and the executive note vault.")
 
-    brands = fetch_brands()
-    brand_keys = [b.get("key") for b in fetch_brands() if b.get("key")]
+    # Canonical brand order for consistent display
+    BRAND_ORDER = ["personal", "growth", "edivic", "nowrides"]
+    all_brands = {b.get("key"): b for b in fetch_brands()}
+    brands = [all_brands[k] for k in BRAND_ORDER if k in all_brands]
 
     col_brands, col_notes = st.columns([1, 1], gap="large")
 
     with col_brands:
         with st.container(border=True, key="dark_brand_studio"):
             st.markdown("### Brand Voice Directory")
-            st.caption("View, edit, and create platform profiles.")
+            st.caption("View and edit the 4 canonical brand profiles. Changes persist instantly.")
 
-            for brand in fetch_brands():
+            for brand in brands:
                 bkey = brand.get("key", "?")
+                bname = brand.get("name", bkey)
                 with st.container(border=True, key=f"dark_brand_{bkey}"):
-                    st.markdown(f"**{brand.get('name', bkey)}** `({bkey})`")
+                    st.markdown(f"#### {bname}  `({bkey})`")
                     with st.form(f"brand_form_{bkey}"):
-                        name = st.text_input("Name", value=brand.get("name") or "", key=f"brand_name_{bkey}")
-                        voice = st.text_area("Voice", value=brand.get("voice") or "", height=80, key=f"brand_voice_{bkey}")
-                        audience = st.text_area("Audience", value=brand.get("audience") or "", height=80, key=f"brand_aud_{bkey}")
+                        name = st.text_input("Name", value=bname, key=f"brand_name_{bkey}")
+                        voice = st.text_area("Voice", value=brand.get("voice") or "", height=70, key=f"brand_voice_{bkey}")
+                        audience = st.text_area("Audience", value=brand.get("audience") or "", height=70, key=f"brand_aud_{bkey}")
                         platforms = st.text_input("Platforms", value=brand.get("platforms") or "", key=f"brand_plt_{bkey}")
-                        always = st.text_area("Always", value=brand.get("always") or "", height=70, key=f"brand_alw_{bkey}")
-                        never = st.text_area("Never", value=brand.get("never") or "", height=70, key=f"brand_nev_{bkey}")
+                        always = st.text_area("Always", value=brand.get("always") or "", height=60, key=f"brand_alw_{bkey}")
+                        never = st.text_area("Never", value=brand.get("never") or "", height=60, key=f"brand_nev_{bkey}")
                         if st.form_submit_button("💾 Save Brand", use_container_width=True, type="primary"):
                             safe_upsert("brands", {"key": bkey, "name": name, "voice": voice, "audience": audience, "platforms": platforms, "always": always, "never": never}, "key")
+                            _clear_cache_on_write()
                             st.toast(f"Brand {bkey} saved.")
                             safe_rerun()
-
-            # Add new brand
-            st.divider()
-            st.markdown("#### Add New Brand")
-            with st.form("brand_new"):
-                n_key = st.text_input("Key (slug)", key="brand_new_key", placeholder="my_brand")
-                n_name = st.text_input("Name", key="brand_new_name", placeholder="My Brand")
-                n_voice = st.text_area("Voice", height=70, key="brand_new_voice")
-                n_audience = st.text_area("Audience", height=70, key="brand_new_aud")
-                n_platforms = st.text_input("Platforms", key="brand_new_plt")
-                n_always = st.text_area("Always", height=60, key="brand_new_alw")
-                n_never = st.text_area("Never", height=60, key="brand_new_nev")
-                if st.form_submit_button("➕ Create Brand", use_container_width=True, type="primary"):
-                    if n_key and n_name:
-                        safe_upsert("brands", {"key": n_key, "name": n_name, "voice": n_voice, "audience": n_audience, "platforms": n_platforms, "always": n_always, "never": n_never}, "key")
-                        st.toast(f"Brand {n_key} created.")
-                        safe_rerun()
-                    else:
-                        st.warning("Key and Name are required.")
 
     with col_notes:
         with st.container(border=True, key="dark_notes_vault"):
