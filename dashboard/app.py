@@ -1284,35 +1284,65 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 h1 { 
-  font-size: 2.35rem !important; 
+  font-size: 2.65rem !important; 
   font-weight: 800 !important;
-  letter-spacing: -0.015em !important;
+  letter-spacing: 0.02em !important;
   margin-bottom: 0.5rem !important; 
 }
 h1 + .stMarkdown > p:first-child,
 h1 + .stCaption {
   font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 1.0rem !important;
+  font-size: 1.08rem !important;
   color: #71717A !important;
   font-weight: 400 !important;
   margin-top: -0.25rem !important;
   margin-bottom: 1.75rem !important;
-  line-height: 1.55 !important;
+  line-height: 1.6 !important;
 }
 
 h2 { 
-  font-size: 1.45rem !important; 
-  font-weight: 700 !important; 
+  font-size: 1.6rem !important; 
+  font-weight: 800 !important; 
   color: #141518 !important; 
   margin-top: 2rem !important; 
   margin-bottom: 1rem !important; 
 }
 
 h3 { 
-  font-size: 1.2rem !important; 
-  font-weight: 700 !important; 
+  font-size: 1.32rem !important; 
+  font-weight: 800 !important; 
   color: #141518 !important; 
+  letter-spacing: 0.04em !important;
   margin-bottom: 0.75rem !important; 
+}
+
+/* Base body text — larger, more readable */
+.stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span,
+.stCaption, .stText, p, li, span {
+  font-size: 1.08rem !important;
+  line-height: 1.6 !important;
+}
+
+/* Dark card body text */
+[class*="st-key-dark_"] .stMarkdown,
+[class*="st-key-dark_"] .stMarkdown p,
+[class*="st-key-dark_"] .stMarkdown li,
+[class*="st-key-dark_"] .stMarkdown span,
+[class*="st-key-dark_"] .stCaption {
+  color: #E2E8F0 !important;
+  font-size: 1.05rem !important;
+  line-height: 1.6 !important;
+}
+
+/* Light canvas body text */
+[class*="st-key-light_"] .stMarkdown,
+[class*="st-key-light_"] .stMarkdown p,
+[class*="st-key-light_"] .stMarkdown li,
+[class*="st-key-light_"] .stMarkdown span,
+[class*="st-key-light_"] .stCaption {
+  color: #334155 !important;
+  font-size: 1.05rem !important;
+  line-height: 1.6 !important;
 }
 
 /* Global UI Font — Plus Jakarta Sans everywhere */
@@ -1745,14 +1775,14 @@ span[class*="material-icons"],
   border-radius: 10px !important;
   font-family: 'Plus Jakarta Sans', sans-serif !important;
   font-weight: 600 !important;
-  font-size: 1.0rem !important;
+  font-size: 1.05rem !important;
   letter-spacing: 0.01em !important;
   transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   border: 1px solid #E6E0D4 !important;
   background: #FFFFFF !important;
   color: #1A1A2E !important;
   padding: 0.75rem 1.5rem !important;
-  min-height: 44px !important;
+  min-height: 46px !important;
 }
 .stButton > button:hover, .stFormSubmitButton > button:hover {
   border-color: #C9A227 !important;
@@ -1795,8 +1825,9 @@ span[class*="material-icons"],
   background: #181B22 !important;
   border: 1px solid rgba(212, 175, 55, 0.55) !important;
   color: #FFFFFF !important;
-  font-size: 1.0rem !important;
-  min-height: 44px !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
+  min-height: 46px !important;
 }
 [class*="st-key-dark_"] .stButton > button:hover,
 [class*="st-key-dark_"] .stFormSubmitButton > button:hover {
@@ -1869,8 +1900,8 @@ span[class*="material-icons"],
 [class*="st-key-dark_"] .stToggle label,
 [class*="st-key-dark_"] .stSelectbox label {
   color: #FFFFFF !important;
-  font-weight: 600 !important;
-  font-size: 0.98rem !important;
+  font-weight: 700 !important;
+  font-size: 1.05rem !important;
 }
 [class*="st-key-dark_"] .stProgress > div > div > div {
   background: #D4AF37 !important;
@@ -1885,8 +1916,9 @@ span[class*="material-icons"],
   border: 1px solid rgba(255,255,255,0.16) !important;
   color: #FFFFFF !important;
   border-radius: 10px !important;
-  min-height: 44px !important;
-  font-size: 1.0rem !important;
+  min-height: 46px !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
   padding: 0.75rem 1rem !important;
 }
 [class*="st-key-dark_"] .stTextInput > div > div > input:focus,
@@ -1952,7 +1984,8 @@ span[class*="material-icons"],
 [class*="st-key-light_"] .stTextArea label,
 [class*="st-key-light_"] .stNumberInput label {
   color: #18181B !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
+  font-size: 1.05rem !important;
 }
 [class*="st-key-light_"] .stSelectbox > div > div,
 [class*="st-key-light_"] .stTextInput > div > div > input,
@@ -1962,6 +1995,10 @@ span[class*="material-icons"],
   border: 1px solid #CBD5E1 !important;
   color: #18181B !important;
   border-radius: 10px !important;
+  min-height: 46px !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
+  padding: 0.75rem 1rem !important;
 }
 [class*="st-key-light_"] .stTextInput > div > div > input::placeholder,
 [class*="st-key-light_"] .stTextArea > div > div > textarea::placeholder {
@@ -2034,8 +2071,8 @@ span[class*="material-icons"],
 .kpi-card .value { 
   font-family: 'JetBrains Mono', monospace !important;
   font-variant-numeric: tabular-nums !important;
-  font-size: clamp(1.75rem, 3vw, 2.1rem) !important; 
-  font-weight: 700 !important; 
+  font-size: 2.25rem !important; 
+  font-weight: 800 !important; 
   color: #C9A227 !important; 
   display: block !important; 
   margin-bottom: 0.25rem !important; 
@@ -2044,18 +2081,18 @@ span[class*="material-icons"],
 }
 .kpi-card .label { 
   font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 0.68rem !important; 
+  font-size: 0.88rem !important; 
   text-transform: uppercase !important; 
   letter-spacing: 0.1em !important; 
   color: #A1A1AA !important; 
   display: block !important; 
-  font-weight: 600 !important; 
+  font-weight: 700 !important; 
 }
 .kpi-card .sub { 
   font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 0.72rem !important; 
+  font-size: 0.88rem !important; 
   color: #C9A227 !important; 
-  font-weight: 600 !important; 
+  font-weight: 700 !important; 
   display: block !important; 
   margin-top: 0.5rem !important; 
 }
@@ -2163,14 +2200,14 @@ span[class*="material-icons"],
   border-radius: 10px !important;
   font-family: 'Plus Jakarta Sans', sans-serif !important;
   font-weight: 600 !important;
-  font-size: 1.0rem !important;
+  font-size: 1.05rem !important;
   letter-spacing: 0.01em !important;
   transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   border: 1px solid #E6E0D4 !important;
   background: #FFFFFF !important;
   color: #1A1A2E !important;
   padding: 0.75rem 1.5rem !important;
-  min-height: 44px !important;
+  min-height: 46px !important;
 }
 .stButton > button:hover, .stFormSubmitButton > button:hover {
   border-color: #C9A227 !important;
@@ -2296,6 +2333,12 @@ def tag_html(status: str) -> str:
     ) else "tag-draft"
     label = status.replace("_", " ").title()
     return f'<span class="tag {cls}">{label}</span>'
+
+
+def format_agent_label(agent_key: str) -> str:
+    """Display helper: convert agent key (e.g., 'research_agent') to clean uppercase label ('RESEARCH AGENT').
+    Only for UI display — never use for database operations."""
+    return (agent_key or "").replace("_", " ").strip().upper()
 
 
 def safe_rerun() -> None:
@@ -2481,6 +2524,12 @@ def tag_html(status: str) -> str:
     return f'<span class="tag {cls}">{label}</span>'
 
 
+def format_agent_label(agent_key: str) -> str:
+    """Display helper: convert agent key (e.g., 'research_agent') to clean uppercase label ('RESEARCH AGENT').
+    Only for UI display — never use for database operations."""
+    return (agent_key or "").replace("_", " ").strip().upper()
+
+
 def safe_rerun() -> None:
     try:
         st.rerun()
@@ -2537,6 +2586,7 @@ def render_agent_fleet_section():
         else:
             for agent in agents:
                 name = agent.get("name", "?")
+                display_name = format_agent_label(name)
                 enabled = bool(agent.get("enabled"))
                 cap = int(agent.get("daily_cap") or 1)
                 used = int(agent.get("runs_today") or 0)
@@ -2547,7 +2597,7 @@ def render_agent_fleet_section():
                 with st.container(border=True, key=f"dark_agent_{name}"):
                     info_col, cap_col, action_col = st.columns([2.2, 1.1, 1.2])
                     with info_col:
-                        st.markdown(f"**{name}**")
+                        st.markdown(f"**{display_name}**")
                         st.markdown(tag_html("armed" if enabled else "standby"), unsafe_allow_html=True)
                         st.caption(purpose)
                         st.caption(f"⏱️ Cron: {schedule}  |  📊 Runs Today: {used} / {cap}")
@@ -2560,11 +2610,11 @@ def render_agent_fleet_section():
                     with action_col:
                         if st.button("💾 Save", key=f"cmd_save_{name}", use_container_width=True, type="primary"):
                             safe_upsert("agents", {"name": name, "enabled": new_enabled, "daily_cap": int(new_cap)}, "name")
-                            st.toast(f"✅ {name} updated")
+                            st.toast(f"✅ {display_name} updated")
                             safe_rerun()
                         if st.button("⚡ Run", key=f"cmd_run_{name}", use_container_width=True, type="secondary"):
                             safe_insert("tasks", {"agent": name, "payload": {"quick_run": True}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
-                            st.toast(f"⚡ {name} queued")
+                            st.toast(f"⚡ {display_name} queued")
                             safe_rerun()
 
 
@@ -2645,6 +2695,7 @@ def render_task_dispatch_section():
             for task in tasks_q:
                 t_id = task.get("id", "?")[:8]
                 t_agent = task.get("agent", "?")
+                t_agent_display = format_agent_label(t_agent)
                 t_status = task.get("status", "?")
                 t_payload = task.get("payload", {})
                 t_topic = (t_payload.get("text") or t_payload.get("topic") or "")[:80]
@@ -2652,7 +2703,7 @@ def render_task_dispatch_section():
                 with st.container(border=True, key=f"dark_queue_{task.get('id', '?')}"):
                     c1, c2, c3 = st.columns([2, 1, 2])
                     with c1:
-                        st.markdown(f"**{t_agent}** `{t_id}`")
+                        st.markdown(f"**{t_agent_display}** `{t_id}`")
                         st.caption(f"Brand: {t_brand} · {t_topic}")
                     with c2:
                         st.markdown(tag_html(t_status), unsafe_allow_html=True)
@@ -2785,6 +2836,9 @@ def render_review_inbox() -> None:
         all_brands = {b.get("key"): b for b in fetch_brands()}
         brand_keys = ["(all brands)"] + [k for k in BRAND_KEYS if k in all_brands]
         statuses = ["all", "needs_review", "draft", "approved", "rejected", "failed", "skipped"]
+        agent_keys = ["(all agents)"] + [a.get("name") for a in fetch_agents() if a.get("name")]
+        agent_display_map = {a.get("name"): format_agent_label(a.get("name")) for a in fetch_agents() if a.get("name")}
+        agent_display_options = ["(all agents)"] + [agent_display_map[k] for k in agent_keys if k != "(all agents)"]
 
         f1, f2, f3, f4 = st.columns([1.2, 1.2, 1.2, 1])
         with f1:
@@ -2792,7 +2846,9 @@ def render_review_inbox() -> None:
         with f2:
             filter_status = st.selectbox("Status", statuses, index=0, key="rib_status")
         with f3:
-            filter_agent = st.selectbox("Agent", ["(all agents)"] + [a.get("name") for a in fetch_agents() if a.get("name")], key="rib_agent")
+            selected_agent_display = st.selectbox("Agent", agent_display_options, key="rib_agent")
+            # Map back to original key for filtering
+            filter_agent = next((k for k, v in agent_display_map.items() if v == selected_agent_display), "(all agents)")
         with f4:
             st.write("")
             if st.button("🔄 Refresh", key="rib_refresh", use_container_width=True):
@@ -2832,13 +2888,14 @@ def render_review_inbox() -> None:
 
     with col_list:
         with st.container(border=True, key="dark_review_list"):
-            st.markdown("### Deliverable Feed")
+            st.mark("### Deliverable Feed")
             st.caption(f"{len(rows)} items · click to open")
             for row in rows:
                 oid = row.get("id", "?")
                 selected = st.session_state.selected_output_id == oid
                 status = row.get("status", "draft")
                 agent = row.get("agent", "—")
+                agent_display = format_agent_label(agent)
                 brand = row.get("brand") or "—"
                 ts = (row.get("created_at") or "")[:16]
                 title = (row.get("clean") or row.get("raw") or "")[:80]
@@ -2847,7 +2904,7 @@ def render_review_inbox() -> None:
                     st.markdown(
                         f'<div style="{("background:#141518;border-color:#D4AF37;" if selected else "")}">'
                         f'{tag_html(status)} '
-                        f'<span style="font-weight:600;">{agent}</span> '
+                        f'<span style="font-weight:600;">{agent_display}</span> '
                         f'<span style="opacity:0.7;">· {brand}</span><br>'
                         f'<span style="opacity:0.6;font-size:0.75rem;">{ts}</span><br>'
                         f'<span style="font-size:0.85rem;">{title}</span>'
@@ -2870,6 +2927,7 @@ def render_review_inbox() -> None:
             status = row.get("status", "draft")
             brand = row.get("brand") or "—"
             agent = row.get("agent") or "—"
+            agent_display = format_agent_label(agent)
             provider = row.get("provider") or "—"
             model = row.get("model") or "—"
             source_url = row.get("source_url")
@@ -2879,7 +2937,7 @@ def render_review_inbox() -> None:
                 st.markdown(
                     f'<div class="meta-row">'
                     f'{tag_html(status)} '
-                    f'<span style="font-weight:600;">{agent}</span> '
+                    f'<span style="font-weight:600;">{agent_display}</span> '
                     f'<span style="font-weight:400;opacity:0.7;">· {brand}</span>'
                     f'<span style="float:right;">{model} · {provider} · {ts[:16]}</span>'
                     f'</div>',
@@ -3107,6 +3165,7 @@ def render_analytics_ledger() -> None:
                 for log in logs[:50]:
                     l_status = log.get("status") or "—"
                     l_agent = log.get("agent") or "—"
+                    l_agent_display = format_agent_label(l_agent)
                     l_model = log.get("model") or "—"
                     l_provider = log.get("provider") or "—"
                     l_time = (log.get("time") or "")[:16]
@@ -3114,7 +3173,7 @@ def render_analytics_ledger() -> None:
                     cls = "ok" if l_status == "ok" else ("err" if l_status == "failed" else "inf")
                     st.markdown(
                         f'<div class="log-line {cls}">'
-                        f'<strong>{l_time}</strong> · {l_agent} · {l_status} '
+                        f'<strong>{l_time}</strong> · {l_agent_display} · {l_status} '
                         f'({l_provider}/{l_model})'
                         f'{(" — " + l_notes) if l_notes else ""}'
                         f'</div>',
