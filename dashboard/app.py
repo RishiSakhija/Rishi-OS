@@ -19,7 +19,7 @@ import json
 import os
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from functools import lru_cache
 
@@ -124,7 +124,7 @@ def _load_local_state() -> dict:
 def _save_local_state(state: dict) -> None:
     """Persist local mirror atomically."""
     try:
-        state["last_sync"] = datetime.utcnow().isoformat()
+        state["last_sync"] = datetime.now(timezone.utc).isoformat()
         tmp = _RUNTIME_STATE_PATH.with_suffix(".tmp")
         tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
         tmp.replace(_RUNTIME_STATE_PATH)
@@ -226,7 +226,7 @@ def safe_select(table: str, *, eq: dict | None = None, order: str | None = None,
 def safe_insert(table: str, row: dict) -> dict | None:
     """Insert row to Supabase silently; always write to local mirror."""
     row = dict(row)
-    row.setdefault("created_at", datetime.utcnow().isoformat())
+    row.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     state = st.session_state.local_state
     state.setdefault(table, []).insert(0, row)
     _save_local_state(state)
@@ -306,13 +306,13 @@ if not st.session_state.local_state.get("agents"):
     for a in DEFAULT_AGENTS:
         a = dict(a)
         a.setdefault("id", f"local-{a['name']}")
-        a.setdefault("created_at", datetime.utcnow().isoformat())
+        a.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["agents"] = DEFAULT_AGENTS[:]
 if not st.session_state.local_state.get("brands"):
     for b in DEFAULT_BRANDS:
         b = dict(b)
         b.setdefault("id", f"local-{b['key']}")
-        b.setdefault("created_at", datetime.utcnow().isoformat())
+        b.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["brands"] = DEFAULT_BRANDS[:]
 _save_local_state(st.session_state.local_state)
 
@@ -391,7 +391,7 @@ def safe_select(table: str, *, eq: dict | None = None, order: str | None = None,
 def safe_insert(table: str, row: dict) -> dict | None:
     """Insert row to Supabase silently; always write to local mirror."""
     row = dict(row)
-    row.setdefault("created_at", datetime.utcnow().isoformat())
+    row.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     state = st.session_state.local_state
     state.setdefault(table, []).insert(0, row)
     _save_local_state(state)
@@ -471,13 +471,13 @@ if not st.session_state.local_state.get("agents"):
     for a in DEFAULT_AGENTS:
         a = dict(a)
         a.setdefault("id", f"local-{a['name']}")
-        a.setdefault("created_at", datetime.utcnow().isoformat())
+        a.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["agents"] = DEFAULT_AGENTS[:]
 if not st.session_state.local_state.get("brands"):
     for b in DEFAULT_BRANDS:
         b = dict(b)
         b.setdefault("id", f"local-{b['key']}")
-        b.setdefault("created_at", datetime.utcnow().isoformat())
+        b.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["brands"] = DEFAULT_BRANDS[:]
 _save_local_state(st.session_state.local_state)
 
@@ -556,7 +556,7 @@ def safe_select(table: str, *, eq: dict | None = None, order: str | None = None,
 def safe_insert(table: str, row: dict) -> dict | None:
     """Insert row to Supabase silently; always write to local mirror."""
     row = dict(row)
-    row.setdefault("created_at", datetime.utcnow().isoformat())
+    row.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     state = st.session_state.local_state
     state.setdefault(table, []).insert(0, row)
     _save_local_state(state)
@@ -636,13 +636,13 @@ if not st.session_state.local_state.get("agents"):
     for a in DEFAULT_AGENTS:
         a = dict(a)
         a.setdefault("id", f"local-{a['name']}")
-        a.setdefault("created_at", datetime.utcnow().isoformat())
+        a.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["agents"] = DEFAULT_AGENTS[:]
 if not st.session_state.local_state.get("brands"):
     for b in DEFAULT_BRANDS:
         b = dict(b)
         b.setdefault("id", f"local-{b['key']}")
-        b.setdefault("created_at", datetime.utcnow().isoformat())
+        b.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["brands"] = DEFAULT_BRANDS[:]
 _save_local_state(st.session_state.local_state)
 
@@ -721,7 +721,7 @@ def safe_select(table: str, *, eq: dict | None = None, order: str | None = None,
 def safe_insert(table: str, row: dict) -> dict | None:
     """Insert row to Supabase silently; always write to local mirror."""
     row = dict(row)
-    row.setdefault("created_at", datetime.utcnow().isoformat())
+    row.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     state = st.session_state.local_state
     state.setdefault(table, []).insert(0, row)
     _save_local_state(state)
@@ -801,13 +801,13 @@ if not st.session_state.local_state.get("agents"):
     for a in DEFAULT_AGENTS:
         a = dict(a)
         a.setdefault("id", f"local-{a['name']}")
-        a.setdefault("created_at", datetime.utcnow().isoformat())
+        a.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["agents"] = DEFAULT_AGENTS[:]
 if not st.session_state.local_state.get("brands"):
     for b in DEFAULT_BRANDS:
         b = dict(b)
         b.setdefault("id", f"local-{b['key']}")
-        b.setdefault("created_at", datetime.utcnow().isoformat())
+        b.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["brands"] = DEFAULT_BRANDS[:]
 _save_local_state(st.session_state.local_state)
 
@@ -886,7 +886,7 @@ def safe_select(table: str, *, eq: dict | None = None, order: str | None = None,
 def safe_insert(table: str, row: dict) -> dict | None:
     """Insert row to Supabase silently; always write to local mirror."""
     row = dict(row)
-    row.setdefault("created_at", datetime.utcnow().isoformat())
+    row.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     state = st.session_state.local_state
     state.setdefault(table, []).insert(0, row)
     _save_local_state(state)
@@ -966,13 +966,13 @@ if not st.session_state.local_state.get("agents"):
     for a in DEFAULT_AGENTS:
         a = dict(a)
         a.setdefault("id", f"local-{a['name']}")
-        a.setdefault("created_at", datetime.utcnow().isoformat())
+        a.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["agents"] = DEFAULT_AGENTS[:]
 if not st.session_state.local_state.get("brands"):
     for b in DEFAULT_BRANDS:
         b = dict(b)
         b.setdefault("id", f"local-{b['key']}")
-        b.setdefault("created_at", datetime.utcnow().isoformat())
+        b.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["brands"] = DEFAULT_BRANDS[:]
 _save_local_state(st.session_state.local_state)
 
@@ -1051,7 +1051,7 @@ def safe_select(table: str, *, eq: dict | None = None, order: str | None = None,
 def safe_insert(table: str, row: dict) -> dict | None:
     """Insert row to Supabase silently; always write to local mirror."""
     row = dict(row)
-    row.setdefault("created_at", datetime.utcnow().isoformat())
+    row.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     state = st.session_state.local_state
     state.setdefault(table, []).insert(0, row)
     _save_local_state(state)
@@ -1131,13 +1131,13 @@ if not st.session_state.local_state.get("agents"):
     for a in DEFAULT_AGENTS:
         a = dict(a)
         a.setdefault("id", f"local-{a['name']}")
-        a.setdefault("created_at", datetime.utcnow().isoformat())
+        a.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["agents"] = DEFAULT_AGENTS[:]
 if not st.session_state.local_state.get("brands"):
     for b in DEFAULT_BRANDS:
         b = dict(b)
         b.setdefault("id", f"local-{b['key']}")
-        b.setdefault("created_at", datetime.utcnow().isoformat())
+        b.setdefault("created_at", datetime.now(timezone.utc).isoformat())
     st.session_state.local_state["brands"] = DEFAULT_BRANDS[:]
 _save_local_state(st.session_state.local_state)
 
@@ -1957,6 +1957,79 @@ span[class*="material-icons"],
   color: #D4AF37 !important;
 }
 
+/* ============================================================
+   DARK MODULE BASEWEB SELECTBOX/INPUT FIXES — Force visible text
+============================================================ */
+[class*="st-key-dark_"] [data-baseweb="select"] > div,
+[class*="st-key-dark_"] [data-baseweb="select"] > div *,
+[class*="st-key-dark_"] [data-baseweb="select"] input,
+[class*="st-key-dark_"] [data-baseweb="input"] input,
+[class*="st-key-dark_"] [data-baseweb="textarea"] textarea,
+[class*="st-key-dark_"] .stTextInput input,
+[class*="st-key-dark_"] .stTextArea textarea,
+[class*="st-key-dark_"] .stNumberInput input {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    caret-color: #E5BE49 !important;
+}
+
+/* Explicit selectbox value display area */
+[class*="st-key-dark_"] [data-baseweb="select"] > div > div {
+    background-color: #232834 !important;
+    color: #FFFFFF !important;
+}
+
+[class*="st-key-dark_"] .stTextInput input::placeholder,
+[class*="st-key-dark_"] .stTextArea textarea::placeholder {
+    color: #94A3B8 !important;
+    -webkit-text-fill-color: #94A3B8 !important;
+    opacity: 1 !important;
+}
+
+/* Dark module dropdown popover/menu — comprehensive */
+[class*="st-key-dark_"] [data-baseweb="popover"],
+[class*="st-key-dark_"] [data-baseweb="popover"] ul,
+[class*="st-key-dark_"] [data-baseweb="popover"] li,
+[class*="st-key-dark_"] [role="listbox"],
+[class*="st-key-dark_"] [role="option"] {
+    background-color: #181B22 !important;
+    color: #FFFFFF !important;
+}
+[class*="st-key-dark_"] [role="option"]:hover,
+[class*="st-key-dark_"] [role="option"][aria-selected="true"],
+[class*="st-key-dark_"] [data-baseweb="popover"] [role="option"]:hover,
+[class*="st-key-dark_"] [data-baseweb="popover"] [role="option"][aria-selected="true"] {
+    background-color: #2A2F3D !important;
+    color: #E5BE49 !important;
+}
+
+/* Light canvas buttons — prevent white-on-white */
+.stButton > button:not([kind="primary"]),
+.stFormSubmitButton > button:not([kind="primary"]) {
+    background: #181B22 !important;
+    border: 1px solid rgba(212, 175, 55, 0.55) !important;
+    color: #FFFFFF !important;
+}
+.stButton > button:not([kind="primary"]):hover,
+.stFormSubmitButton > button:not([kind="primary"]):hover {
+    background: #1E222A !important;
+    border-color: #D4AF37 !important;
+    color: #FFFFFF !important;
+}
+.stButton > button[kind="primary"],
+.stFormSubmitButton > button[kind="primary"] {
+    background: #E5BE49 !important;
+    border-color: #E5BE49 !important;
+    color: #101217 !important;
+    font-weight: 700 !important;
+}
+.stButton > button[kind="primary"]:hover,
+.stFormSubmitButton > button[kind="primary"]:hover {
+    background: #D4AF37 !important;
+    border-color: #D4AF37 !important;
+    color: #101217 !important;
+}
+
 /* Dark module toggle */
 [class*="st-key-dark_"] .stToggle > label { 
   color: #FFFFFF !important; 
@@ -2318,12 +2391,12 @@ def upsert_brand(key: str, name: str, voice: str, audience: str, platforms: str,
 
 
 def upsert_note(body: str, brand: str | None, kind: str) -> dict | None:
-    row = {"body": body.strip(), "brand": brand, "kind": kind, "created_at": datetime.utcnow().isoformat()}
+    row = {"body": body.strip(), "brand": brand, "kind": kind, "created_at": datetime.now(timezone.utc).isoformat()}
     return safe_insert("notes", row)
 
 
 def upsert_task(agent: str, payload: dict, status: str = "queued") -> dict | None:
-    row = {"agent": agent, "payload": payload, "status": status, "created_at": datetime.utcnow().isoformat()}
+    row = {"agent": agent, "payload": payload, "status": status, "created_at": datetime.now(timezone.utc).isoformat()}
     return safe_insert("tasks", row)
 
 
@@ -2333,12 +2406,6 @@ def tag_html(status: str) -> str:
     ) else "tag-draft"
     label = status.replace("_", " ").title()
     return f'<span class="tag {cls}">{label}</span>'
-
-
-def format_agent_label(agent_key: str) -> str:
-    """Display helper: convert agent key (e.g., 'research_agent') to clean uppercase label ('RESEARCH AGENT').
-    Only for UI display — never use for database operations."""
-    return (agent_key or "").replace("_", " ").strip().upper()
 
 
 def safe_rerun() -> None:
@@ -2357,7 +2424,7 @@ def fetch_agents() -> list[dict]:
         for a in DEFAULT_AGENTS:
             a = dict(a)
             a.setdefault("id", f"local-{a['name']}")
-            a.setdefault("created_at", datetime.utcnow().isoformat())
+            a.setdefault("created_at", datetime.now(timezone.utc).isoformat())
         return DEFAULT_AGENTS[:]
     return agents
 
@@ -2368,7 +2435,7 @@ def fetch_brands() -> list[dict]:
         for b in DEFAULT_BRANDS:
             b = dict(b)
             b.setdefault("id", f"local-{b['key']}")
-            b.setdefault("created_at", datetime.utcnow().isoformat())
+            b.setdefault("created_at", datetime.now(timezone.utc).isoformat())
         return DEFAULT_BRANDS[:]
     return brands
 
@@ -2507,12 +2574,12 @@ def upsert_brand(key: str, name: str, voice: str, audience: str, platforms: str,
 
 
 def upsert_note(body: str, brand: str | None, kind: str) -> dict | None:
-    row = {"body": body.strip(), "brand": brand, "kind": kind, "created_at": datetime.utcnow().isoformat()}
+    row = {"body": body.strip(), "brand": brand, "kind": kind, "created_at": datetime.now(timezone.utc).isoformat()}
     return safe_insert("notes", row)
 
 
 def upsert_task(agent: str, payload: dict, status: str = "queued") -> dict | None:
-    row = {"agent": agent, "payload": payload, "status": status, "created_at": datetime.utcnow().isoformat()}
+    row = {"agent": agent, "payload": payload, "status": status, "created_at": datetime.now(timezone.utc).isoformat()}
     return safe_insert("tasks", row)
 
 
@@ -2522,12 +2589,6 @@ def tag_html(status: str) -> str:
     ) else "tag-draft"
     label = status.replace("_", " ").title()
     return f'<span class="tag {cls}">{label}</span>'
-
-
-def format_agent_label(agent_key: str) -> str:
-    """Display helper: convert agent key (e.g., 'research_agent') to clean uppercase label ('RESEARCH AGENT').
-    Only for UI display — never use for database operations."""
-    return (agent_key or "").replace("_", " ").strip().upper()
 
 
 def safe_rerun() -> None:
@@ -2546,7 +2607,7 @@ def fetch_agents() -> list[dict]:
         for a in DEFAULT_AGENTS:
             a = dict(a)
             a.setdefault("id", f"local-{a['name']}")
-            a.setdefault("created_at", datetime.utcnow().isoformat())
+            a.setdefault("created_at", datetime.now(timezone.utc).isoformat())
         return DEFAULT_AGENTS[:]
     return agents
 
@@ -2557,7 +2618,7 @@ def fetch_brands() -> list[dict]:
         for b in DEFAULT_BRANDS:
             b = dict(b)
             b.setdefault("id", f"local-{b['key']}")
-            b.setdefault("created_at", datetime.utcnow().isoformat())
+            b.setdefault("created_at", datetime.now(timezone.utc).isoformat())
         return DEFAULT_BRANDS[:]
     return brands
 
@@ -2613,7 +2674,7 @@ def render_agent_fleet_section():
                             st.toast(f"✅ {display_name} updated")
                             safe_rerun()
                         if st.button("⚡ Run", key=f"cmd_run_{name}", use_container_width=True, type="secondary"):
-                            safe_insert("tasks", {"agent": name, "payload": {"quick_run": True}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
+                            safe_insert("tasks", {"agent": name, "payload": {"quick_run": True}, "status": "queued", "created_at": datetime.now(timezone.utc).isoformat()})
                             st.toast(f"⚡ {display_name} queued")
                             safe_rerun()
 
@@ -2636,7 +2697,7 @@ def render_task_dispatch_section():
             with c_brand:
                 target_brand = st.selectbox("Brand", brand_keys or ["personal"], key="cmd_brand")
             with c_agent:
-                target_agent = st.selectbox("Agent", agent_names or ["research_agent"], key="cmd_agent")
+                target_agent = st.selectbox("Agent", agent_names or ["research_agent"], key="cmd_agent", format_func=format_agent_label)
             instructions = st.text_area(
                 "Instructions / Topic",
                 height=120,
@@ -2658,9 +2719,9 @@ def render_task_dispatch_section():
             if not payload:
                 st.warning("Provide at least the instructions.")
             else:
-                saved = safe_insert("tasks", {"agent": target_agent, "payload": payload, "status": "queued", "created_at": datetime.utcnow().isoformat()})
+                saved = safe_insert("tasks", {"agent": target_agent, "payload": payload, "status": "queued", "created_at": datetime.now(timezone.utc).isoformat()})
                 if saved:
-                    st.toast(f"Task queued for {target_agent}.")
+                    st.toast(f"Task queued for {format_agent_label(target_agent)}.")
                     if run_now:
                         log_container = st.container()
                         try:
@@ -2802,7 +2863,7 @@ def render_command_center() -> None:
             if st.form_submit_button("🔗 Queue Full Pipeline", type="primary", use_container_width=True):
                 if pipe_topic.strip():
                     # Queue research_agent first with pipeline flag
-                    safe_insert("tasks", {"agent": "research_agent", "payload": {"text": pipe_topic.strip(), "brand": pipe_brand, "pipeline": True}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
+                    safe_insert("tasks", {"agent": "research_agent", "payload": {"text": pipe_topic.strip(), "brand": pipe_brand, "pipeline": True}, "status": "queued", "created_at": datetime.now(timezone.utc).isoformat()})
                     st.toast("Full pipeline queued!")
                     safe_rerun()
                 else:
@@ -2976,16 +3037,48 @@ def render_review_inbox() -> None:
                     # Hand off to next agent
                     next_agent = "idea_strategist" if agent == "research_agent" else "packaging_studio"
                     if st.button(f"➡️ Hand Off to {next_agent}", key=f"rib_next_{oid}", use_container_width=True):
-                        safe_insert("tasks", {"agent": next_agent, "payload": {"source_output": oid, "brand": brand, "topic": clean_text[:200]}, "status": "queued", "created_at": datetime.utcnow().isoformat()})
+                        safe_insert("tasks", {"agent": next_agent, "payload": {"source_output": oid, "brand": brand, "topic": clean_text[:200]}, "status": "queued", "created_at": datetime.now(timezone.utc).isoformat()})
                         st.toast(f"Handed off to {next_agent}.")
                         safe_rerun()
 
-                with st.expander("📋 1-Click Raw Copy / Edit", expanded=False):
-                    edited = st.text_area("Clean text", value=clean_text, height=180, key=f"rib_edit_{oid}")
-                    if st.button("💾 Save edit", key=f"rib_sv_{oid}", use_container_width=True):
-                        safe_update("outputs", "id", oid, {"clean": edited})
-                        st.toast("Edit saved.")
+                # Edit / Delete row
+                e1, e2 = st.columns(2)
+                editing = st.session_state.get(f"editing_output_{oid}", False)
+                with e1:
+                    if not editing:
+                        if st.button("✏️ Edit", key=f"rib_edit_toggle_{oid}", use_container_width=True):
+                            st.session_state[f"editing_output_{oid}"] = True
+                            safe_rerun()
+                    else:
+                        if st.button("✏️ Editing…", key=f"rib_edit_toggle_{oid}", use_container_width=True, disabled=True):
+                            pass
+                with e2:
+                    if st.button("🗑️ Delete", key=f"rib_del_{oid}", use_container_width=True, type="secondary"):
+                        safe_delete("outputs", "id", oid)
+                        st.session_state["selected_output_id"] = None
+                        _clear_cache_on_write()
+                        st.toast("🗑️ Deliverable deleted")
                         safe_rerun()
+
+                if editing:
+                    with st.container(border=True, key=f"dark_edit_panel_{oid}"):
+                        st.markdown("#### Edit Deliverable")
+                        edited_text = st.text_area("Edit Deliverable", value=clean_text, height=320, key=f"rib_edit_ta_{oid}")
+                        c_save, c_cancel = st.columns(2)
+                        with c_save:
+                            if st.button("💾 Save Changes", key=f"rib_save_{oid}", use_container_width=True, type="primary"):
+                                safe_update("outputs", "id", oid, {"clean": edited_text})
+                                st.session_state[f"editing_output_{oid}"] = False
+                                _clear_cache_on_write()
+                                st.toast("✅ Deliverable saved")
+                                safe_rerun()
+                        with c_cancel:
+                            if st.button("✖️ Cancel", key=f"rib_cancel_{oid}", use_container_width=True):
+                                st.session_state[f"editing_output_{oid}"] = False
+                                safe_rerun()
+
+                # Raw copy section
+                with st.expander("📋 Raw Copy (read-only)", expanded=False):
                     st.code(raw_text or "", language="markdown")
 
     st.markdown('</div>', unsafe_allow_html=True)
@@ -3034,6 +3127,14 @@ def render_creative_studio() -> None:
             st.markdown("### Notes Vault")
             st.caption("Freeform capture for thoughts, ideas, strategies, and prompt drafts.")
 
+            # Handle deferred session-state resets BEFORE widget instantiation
+            if st.session_state.pop("_reset_note_form", False):
+                st.session_state["note_title"] = ""
+                st.session_state["note_tag"] = "Note"
+                st.session_state["note_body"] = ""
+            if st.session_state.pop("_load_note_template", False):
+                st.session_state["note_body"] = "## Thought\n\n## Action\n\n## Key Takeaway\n"
+
             # Composer with freeform template
             with st.form("note_form"):
                 n_title = st.text_input("Title", key="note_title", placeholder="Note title…")
@@ -3047,9 +3148,9 @@ def render_creative_studio() -> None:
                 
                 n_body = st.text_area("Note", height=220, key="note_body", placeholder="Write anything here…")
 
-            # Handle template load (sets session state for body)
+            # Set flags and rerun — never mutate widget keys after instantiation
             if load_template:
-                st.session_state["note_body"] = "## Thought\n\n## Action\n\n## Key Takeaway"
+                st.session_state["_load_note_template"] = True
                 safe_rerun()
 
             if n_submit:
@@ -3057,13 +3158,10 @@ def render_creative_studio() -> None:
                     st.warning("Write something before saving.")
                 else:
                     body_content = f"# {n_title}\n\n{n_body}" if n_title.strip() else n_body
-                    row = {"body": body_content.strip(), "brand": "", "kind": n_tag.strip() or "Note", "created_at": datetime.utcnow().isoformat()}
+                    row = {"body": body_content.strip(), "brand": "", "kind": n_tag.strip() or "Note", "created_at": datetime.now(timezone.utc).isoformat()}
                     safe_insert("notes", row)
                     st.toast("Note saved.")
-                    # Clear form
-                    st.session_state["note_title"] = ""
-                    st.session_state["note_tag"] = "Note"
-                    st.session_state["note_body"] = ""
+                    st.session_state["_reset_note_form"] = True
                     safe_rerun()
 
             st.divider()
