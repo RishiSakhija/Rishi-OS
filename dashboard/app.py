@@ -1960,9 +1960,29 @@ span[class*="material-icons"],
 /* ============================================================
    DARK MODULE BASEWEB SELECTBOX/INPUT FIXES — Force visible text
 ============================================================ */
-[class*="st-key-dark_"] [data-baseweb="select"] > div,
+/* Outer select box — dark fill */
+[class*="st-key-dark_"] [data-baseweb="select"] > div {
+    background-color: #232834 !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: #FFFFFF !important;
+}
+
+/* Inner elements — transparent background, bright white text */
 [class*="st-key-dark_"] [data-baseweb="select"] > div *,
-[class*="st-key-dark_"] [data-baseweb="select"] input,
+[class*="st-key-dark_"] [data-baseweb="select"] input {
+    background-color: transparent !important;
+    background: transparent !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+
+/* Dropdown arrow */
+[class*="st-key-dark_"] [data-baseweb="select"] svg {
+    fill: #FFFFFF !important;
+    color: #FFFFFF !important;
+}
+
+/* Text inputs, textareas, number inputs */
 [class*="st-key-dark_"] [data-baseweb="input"] input,
 [class*="st-key-dark_"] [data-baseweb="textarea"] textarea,
 [class*="st-key-dark_"] .stTextInput input,
@@ -1973,9 +1993,9 @@ span[class*="material-icons"],
     caret-color: #E5BE49 !important;
 }
 
-/* Explicit selectbox value display area */
+/* Selectbox value display area */
 [class*="st-key-dark_"] [data-baseweb="select"] > div > div {
-    background-color: #232834 !important;
+    background-color: transparent !important;
     color: #FFFFFF !important;
 }
 
