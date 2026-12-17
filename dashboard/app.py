@@ -2408,6 +2408,12 @@ def tag_html(status: str) -> str:
     return f'<span class="tag {cls}">{label}</span>'
 
 
+def format_agent_label(agent_key: str) -> str:
+    """Display helper: convert agent key (e.g., 'research_agent') to clean uppercase label ('RESEARCH AGENT').
+    Only for UI display — never use for database operations."""
+    return (agent_key or "").replace("_", " ").strip().upper()
+
+
 def safe_rerun() -> None:
     try:
         st.rerun()
@@ -2589,6 +2595,12 @@ def tag_html(status: str) -> str:
     ) else "tag-draft"
     label = status.replace("_", " ").title()
     return f'<span class="tag {cls}">{label}</span>'
+
+
+def format_agent_label(agent_key: str) -> str:
+    """Display helper: convert agent key (e.g., 'research_agent') to clean uppercase label ('RESEARCH AGENT').
+    Only for UI display — never use for database operations."""
+    return (agent_key or "").replace("_", " ").strip().upper()
 
 
 def safe_rerun() -> None:
