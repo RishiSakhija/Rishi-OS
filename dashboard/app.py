@@ -1957,32 +1957,7 @@ span[class*="material-icons"],
   color: #D4AF37 !important;
 }
 
-/* ============================================================
-   DARK MODULE BASEWEB SELECTBOX/INPUT FIXES — Force visible text
-============================================================ */
-/* Outer select box — dark fill */
-[class*="st-key-dark_"] [data-baseweb="select"] > div {
-    background-color: #232834 !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    color: #FFFFFF !important;
-}
-
-/* Inner elements — transparent background, bright white text */
-[class*="st-key-dark_"] [data-baseweb="select"] > div *,
-[class*="st-key-dark_"] [data-baseweb="select"] input {
-    background-color: transparent !important;
-    background: transparent !important;
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-}
-
-/* Dropdown arrow */
-[class*="st-key-dark_"] [data-baseweb="select"] svg {
-    fill: #FFFFFF !important;
-    color: #FFFFFF !important;
-}
-
-/* Text inputs, textareas, number inputs */
+/* Text inputs, textareas, number inputs (dark module) */
 [class*="st-key-dark_"] [data-baseweb="input"] input,
 [class*="st-key-dark_"] [data-baseweb="textarea"] textarea,
 [class*="st-key-dark_"] .stTextInput input,
@@ -1991,12 +1966,6 @@ span[class*="material-icons"],
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
     caret-color: #E5BE49 !important;
-}
-
-/* Selectbox value display area */
-[class*="st-key-dark_"] [data-baseweb="select"] > div > div {
-    background-color: transparent !important;
-    color: #FFFFFF !important;
 }
 
 [class*="st-key-dark_"] .stTextInput input::placeholder,
@@ -2372,6 +2341,31 @@ footer {visibility: hidden !important;}
 [data-testid="stSidebarCollapseButton"] {display: none !important;}
 [data-testid="collapsedControl"] {display: none !important;}
 [data-testid="stSidebarNav"] {display: none !important;}
+
+/* ============================================================
+   CLEAN SELECTBOX RULE — Single source of truth for dark modules
+   Fixes invisible selected value in closed box
+============================================================ */
+div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    background-color: #232834 !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border-radius: 10px !important;
+    min-height: 46px !important;
+    height: auto !important;
+}
+div[data-testid="stSelectbox"] div[data-baseweb="select"] > div div,
+div[data-testid="stSelectbox"] div[data-baseweb="select"] > div span,
+div[data-testid="stSelectbox"] div[data-baseweb="select"] input {
+    background: transparent !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+div[data-testid="stSelectbox"] svg {
+    fill: #FFFFFF !important;
+    color: #FFFFFF !important;
+}
 </style>
 """
 
@@ -2727,9 +2721,9 @@ def render_task_dispatch_section():
         with st.form("cmd_task_form"):
             c_brand, c_agent = st.columns(2)
             with c_brand:
-                target_brand = st.selectbox("Brand", brand_keys or ["personal"], key="cmd_brand")
+                target_brand = st.selectbox("Brand", brand_keys or ["personal"], key="cmd_brand", index=0)
             with c_agent:
-                target_agent = st.selectbox("Agent", agent_names or ["research_agent"], key="cmd_agent", format_func=format_agent_label)
+                target_agent = st.selectbox("Agent", agent_names or ["research_agent"], key="cmd_agent", format_func=format_agent_label, index=0)
             instructions = st.text_area(
                 "Instructions / Topic",
                 height=120,
@@ -2890,7 +2884,7 @@ def render_command_center() -> None:
             BRAND_KEYS = ["personal", "growth", "edivic", "nowrides"]
             all_brands = {b.get("key"): b for b in fetch_brands()}
             pipe_brand_keys = [k for k in BRAND_KEYS if k in all_brands]
-            pipe_brand = st.selectbox("Brand", pipe_brand_keys or ["personal"], key="pipe_brand")
+            pipe_brand = st.selectbox("Brand", pipe_brand_keys or ["personal"], key="pipe_brand", index=0)
             pipe_topic = st.text_area("Topic / Instructions", height=100, key="pipe_topic", placeholder="e.g. Zero-budget growth tactics for early-stage AI startups")
             if st.form_submit_button("🔗 Queue Full Pipeline", type="primary", use_container_width=True):
                 if pipe_topic.strip():
@@ -2935,11 +2929,11 @@ def render_review_inbox() -> None:
 
         f1, f2, f3, f4 = st.columns([1.2, 1.2, 1.2, 1])
         with f1:
-            filter_brand = st.selectbox("Brand", brand_keys, key="rib_brand")
+            filter_brand = st.selectbox("Brand", brand_keys, key="rib_brand", index=0)
         with f2:
             filter_status = st.selectbox("Status", statuses, index=0, key="rib_status")
         with f3:
-            selected_agent_display = st.selectbox("Agent", agent_display_options, key="rib_agent")
+            selected_agent_display = st.selectbox("Agent", agent_display_options, key="rib_agent", index=0)
             # Map back to original key for filtering
             filter_agent = next((k for k, v in agent_display_map.items() if v == selected_agent_display), "(all agents)")
         with f4:
