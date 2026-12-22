@@ -8,7 +8,7 @@ calls only after the cap check passes, so a cap-reached run costs zero HTTP.
 
 from __future__ import annotations
 
-from core import brands, config, db, logger, search
+from core import brands, caps, config, db, logger, search
 
 from . import _pattern
 
@@ -17,16 +17,9 @@ BRAND = "edivic"
 STATUS = "draft"
 REQUIRED = ("Signal", "Why It Matters", "Next Step")
 
-# Used when `tasks` is empty so the agent still does something useful.
-DEFAULT_TOPICS = (
-    "zero-budget growth tactics for early-stage startups",
-    "AI agents that replace paid SaaS tooling",
-    "founder-led distribution channels that still work in 2026",
-)
-
-DEFAULT_QUERY = "zero-budget startup growth tactics"
-
 # Fallback if prompts/research_agent.md is missing.
+# Must expose the exact same placeholder tokens as prompts/research_agent.md:
+# {{BRAND}}, {{TOPICS}}, {{CONTEXT}}
 FALLBACK_TEMPLATE = """{{BRAND}}
 
 QUEUED TOPICS:
@@ -49,6 +42,61 @@ Why this matters to this brand's audience. 2-4 sentences.
 ## Next Step
 One concrete action to take this week.
 """
+
+
+DEFAULT_TOPICS = (
+    "zero-budget growth tactics for early-stage startups",
+    "AI agents that replace paid SaaS tooling",
+    "founder-led distribution channels that still work in 2026",
+)
+
+DEFAULT_QUERY = "zero-budget startup growth tactics"
+
+
+def _decompose_queries(topic: str) -> list[str]:
+    """Split a topic + brand context into 3 non-overlapping search queries.
+
+    Order: (1) Hard Signal, (2) Ground Truth / Pain Points, (3) Competitor / Contrarian.
+    Deterministic fallback if the planner can't generate.
+    """
+    queries: list[str] = []
+
+    # (1) Hard Signal — what's actually happening now
+    queries.append(f"{topic} recent developments 2026")
+
+    # (2) Ground Truth / Pain Points — what practitioners report
+    queries.append(f"{topic} pain points problems challenges")
+
+    # (3) Competitor / Contrarian — what the alternative view looks like
+    queries.append(f"{topic} alternatives competing approaches")
+
+    # Fallback: if somehow empty, return a single unified query
+    if not queries:
+        queries.append(topic)
+
+    return queries
+
+
+def _recent_output_urls(brand_key: str, limit: int = 20) -> set[str]:
+    """Collect URL sources from recent outputs for this brand, to avoid re-feeding same links."""
+    try:
+        rows = db.recent_outputs(agent=NAME, limit=limit)
+        urls: set[str] = set()
+        for row in rows:
+            url = (row.get("source_url") or "").strip()
+            if url:
+                urls.add(url.lower().rstrip("/"))
+        return urls
+    except Exception:  # noqa: BLE001 - degrade gracefully
+        return set()
+
+
+def _meta_queries(result_count: int, queries: list[str]) -> dict:
+    """Build the meta dict saved alongside each output row."""
+    return {
+        "queries": queries,
+        "result_count": result_count,
+    }
 
 
 def _load_topics(limit: int = 5) -> list[str]:
@@ -77,22 +125,55 @@ def _load_topics(limit: int = 5) -> list[str]:
     return topics[:limit] or list(DEFAULT_TOPICS)
 
 
-def _template() -> str:
-    """Prompt from prompts/research_agent.md, falling back to the inline copy."""
-    return config.load_prompt(NAME) or FALLBACK_TEMPLATE
-
-
 def build_prompt(brand: dict) -> str:
-    topics = _load_topics()
-    results = search.web_search(
-        topics[0] if topics else DEFAULT_QUERY, max_results=5, agent=NAME
-    )
-    return config.render_prompt(
+    """4-step OSINT loop: decompose → hunt → synthesize.
+
+    Step 1 (decompose): 3 non-overlapping search queries.
+    Step 2 (hunt): Run all 3 via core/search.py, dedupe by normalized URL,
+      skip duplicates already in recent outputs for this brand.
+    Step 3 (synthesize): Render the synced prompt template cleanly with brand,
+      topics, and context.
+
+    Returns the rendered prompt string. Steps 4 (save & log) are handled by
+    _pattern.execute() steps 4-5.
+    """
+    # --- Step 1: 3-Query Decomposition ---
+    topic = _load_topics()[0] if _load_topics() else DEFAULT_QUERY
+    queries = _decompose_queries(topic)
+
+    # --- Step 2: Multi-Angle Hunt & Dedupe ---
+    all_results: list[dict] = []
+    seen_urls: set[str] = set()
+
+    # Skip duplicates from recent outputs for this brand
+    recent_urls = _recent_output_urls(brands.describe(brand).get("key", "") or "edivic")
+    seen_urls.update(recent_urls)
+
+    for query in queries:
+        results = search.web_search(query, max_results=5, agent=NAME)
+        for item in results:
+            url = (item.get("url") or "").strip()
+            normalized = url.lower().strip().rstrip("/") if url else ""
+            if not url or normalized in seen_urls:
+                continue
+            seen_urls.add(normalized)
+            all_results.append(item)
+
+    # Also deduplicate via the db layer (content hash + URL match)
+    fresh = search._dedupe(all_results, max_results=15)
+
+    # --- Step 3: OSINT Synthesis ---
+    context = search.as_prompt_block(fresh)
+    brand_desc = brands.describe(brand)
+
+    prompt = config.render_prompt(
         _template(),
-        brand=brands.describe(brand),
-        topics="\n".join(f"- {topic}" for topic in topics),
-        context=search.as_prompt_block(results),
+        brand=brand_desc,
+        topics="\n".join(f"- {t}" for t in _load_topics()),
+        context=context,
     )
+
+    return prompt
 
 
 def main() -> int:

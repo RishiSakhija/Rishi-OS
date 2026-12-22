@@ -6,17 +6,23 @@ QUEUED TOPICS:
 FRESH WEB RESULTS (fetched moments ago, use these as your main evidence):
 {{CONTEXT}}
 
-TASK -- research briefing.
+TASK -- OSINT research briefing.
 
-Pick the single most promising topic and produce a research briefing using
-exactly these markdown headings:
+Produce a research briefing using exactly these markdown headings:
 
-## Signal
-What is actually happening, in 3-5 sentences. Concrete and specific. Ground it
-in the web results above; name the source when you make a factual claim.
+## Signal Brief (BLUF)
+2-3 sharp bullets summarizing what matters now, filtered through the {{BRAND}} brand profile.
 
-## Why It Matters
-Why this matters to this brand's audience. 2-4 sentences.
+## Verified Findings
+3-5 findings, each tagged [PRIMARY/VERRIFIED], [COMMUNITY SIGNAL], or [UNVERIFIED].
+Each finding must include:
+- **Signal**: The concrete finding.
+- **Why It Matters**: Impact on this brand's audience.
+- **Source**: Exact URL from search or [No live URL returned — needs verification].
 
-## Next Step
-One concrete action to take this week.
+## Red Team / Contrarian Angles
+- Flawed mainstream assumption in the space.
+- 1-2 untapped gaps competitors or the market are missing.
+
+## Handoff to Idea Strategist
+1 tight paragraph framing the strongest angle to pass next. Grounded in the verified findings above. No fluff.
