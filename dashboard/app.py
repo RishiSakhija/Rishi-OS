@@ -37,6 +37,10 @@ import pandas as pd
 import streamlit as st
 
 from core import config, db
+from core import net_fix
+
+# Patch DNS resolution before any Supabase / provider host lookups.
+net_fix.patch_before_supabase()
 
 # ---------------------------------------------------------------------------
 # Structural guarantee: the dashboard must never gain AI.
@@ -69,6 +73,10 @@ import pandas as pd
 import streamlit as st
 
 from core import config, db
+from core import net_fix
+
+# Patch DNS resolution before any Supabase / provider host lookups.
+net_fix.patch_before_supabase()
 
 # ---------------------------------------------------------------------------
 # Structural guarantee: the dashboard must never gain AI.

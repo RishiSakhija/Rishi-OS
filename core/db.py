@@ -13,7 +13,10 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from . import config
+from . import config, net_fix
+
+# Patch DNS early so that Supabase host resolution works on restricted Windows networks.
+net_fix.patch_before_supabase()
 
 _client: Any = None
 
