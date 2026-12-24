@@ -2787,24 +2787,24 @@ def render_task_dispatch_section():
         if not tasks_q:
             st.caption("Queue is empty.")
         else:
-            for task in tasks_q:
-                t_id = task.get("id", "?")[:8]
+            for idx, task in enumerate(tasks_q):
+                task_id = task.get("id") or f"local-{task.get('agent', 'unknown')}-{idx}"
                 t_agent = task.get("agent", "?")
                 t_agent_display = format_agent_label(t_agent)
-                t_status = task.get("status", "?")
+                t_status = task.get("status", " ")
                 t_payload = task.get("payload", {})
                 t_topic = (t_payload.get("text") or t_payload.get("topic") or "")[:80]
                 t_brand = t_payload.get("brand", "—")
-                with st.container(border=True, key=f"dark_queue_{task.get('id', '?')}"):
+                with st.container(border=True, key=f"dark_queue_{task_id}_{idx}"):
                     c1, c2, c3 = st.columns([2, 1, 2])
                     with c1:
-                        st.markdown(f"**{t_agent_display}** `{t_id}`")
+                        st.markdown(f"**{t_agent_display}** #{task_id}")
                         st.caption(f"Brand: {t_brand} · {t_topic}")
                     with c2:
                         st.markdown(tag_html(t_status), unsafe_allow_html=True)
                     with c3:
-                        if st.button("🗑️ Remove", key=f"task_del_{task.get('id', '?')}", use_container_width=True):
-                            safe_delete("tasks", "id", task.get("id", ""))
+                        if st.button("🗑️ Remove", key=f"task_del_{task_id}_{idx}", use_container_width=True):
+                            safe_delete("tasks", "id", task_id)
                             st.toast("Task removed.")
                             safe_rerun()
 
