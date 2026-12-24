@@ -243,8 +243,12 @@ def safe_insert(table: str, row: dict) -> dict | None:
     try:
         result = db.client().table(table).insert(row).execute()
         if result.data:
+            # Capture the Supabase-generated UUID id and propagate it locally
+            saved = result.data[0]
+            if "id" in saved and not row.get("id"):
+                row["id"] = saved["id"]
             _clear_cache_on_write()
-            return result.data[0]
+            return saved
     except Exception:
         pass
     return row
@@ -408,8 +412,12 @@ def safe_insert(table: str, row: dict) -> dict | None:
     try:
         result = db.client().table(table).insert(row).execute()
         if result.data:
+            # Capture the Supabase-generated UUID id and propagate it locally
+            saved = result.data[0]
+            if "id" in saved and not row.get("id"):
+                row["id"] = saved["id"]
             _clear_cache_on_write()
-            return result.data[0]
+            return saved
     except Exception:
         pass
     return row
@@ -573,8 +581,12 @@ def safe_insert(table: str, row: dict) -> dict | None:
     try:
         result = db.client().table(table).insert(row).execute()
         if result.data:
+            # Capture the Supabase-generated UUID id and propagate it locally
+            saved = result.data[0]
+            if "id" in saved and not row.get("id"):
+                row["id"] = saved["id"]
             _clear_cache_on_write()
-            return result.data[0]
+            return saved
     except Exception:
         pass
     return row
@@ -738,8 +750,12 @@ def safe_insert(table: str, row: dict) -> dict | None:
     try:
         result = db.client().table(table).insert(row).execute()
         if result.data:
+            # Capture the Supabase-generated UUID id and propagate it locally
+            saved = result.data[0]
+            if "id" in saved and not row.get("id"):
+                row["id"] = saved["id"]
             _clear_cache_on_write()
-            return result.data[0]
+            return saved
     except Exception:
         pass
     return row
@@ -903,8 +919,12 @@ def safe_insert(table: str, row: dict) -> dict | None:
     try:
         result = db.client().table(table).insert(row).execute()
         if result.data:
+            # Capture the Supabase-generated UUID id and propagate it locally
+            saved = result.data[0]
+            if "id" in saved and not row.get("id"):
+                row["id"] = saved["id"]
             _clear_cache_on_write()
-            return result.data[0]
+            return saved
     except Exception:
         pass
     return row
@@ -1068,8 +1088,12 @@ def safe_insert(table: str, row: dict) -> dict | None:
     try:
         result = db.client().table(table).insert(row).execute()
         if result.data:
+            # Capture the Supabase-generated UUID id and propagate it locally
+            saved = result.data[0]
+            if "id" in saved and not row.get("id"):
+                row["id"] = saved["id"]
             _clear_cache_on_write()
-            return result.data[0]
+            return saved
     except Exception:
         pass
     return row
@@ -2759,9 +2783,10 @@ def render_task_dispatch_section():
                     if run_now:
                         log_container = st.container()
                         try:
+                            # Dispatch via run.py so the dashboard contains ZERO AI imports
                             proc = subprocess.run(
-                                [sys.executable, "-m", "scripts.run_queued_tasks"],
-                                cwd=str(ROOT_DIR),
+                                [sys.executable, str(ROOT / "run.py"), "--agent", target_agent, "--brand", target_brand, "--topic", payload.get("text", "")],
+                                cwd=str(ROOT),
                                 capture_output=True,
                                 text=True,
                                 timeout=180,
@@ -2772,10 +2797,22 @@ def render_task_dispatch_section():
                                 if proc.stderr:
                                     for line in proc.stderr.splitlines():
                                         log_container.markdown(f'<div class="log-line err">{line}</div>', unsafe_allow_html=True)
-                        except subprocess.TimeoutExpired:
-                            log_container.markdown('<div class="log-line err">Timed out (180s).</div>', unsafe_allow_html=True)
+                            if proc.returncode == 0:
+                                # Task completed - mark it as such
+                                safe_update("tasks", "id", saved.get("id", ""), {"status": "completed"})
+                                st.success(f"Agent {format_agent_label(target_agent)} completed successfully!")
+                            else:
+                                # Task failed - mark it and show error
+                                safe_update("tasks", "id", saved.get("id", ""), {"status": "failed"})
+                                st.error(f"Agent execution failed (exit code {proc.returncode}):")
+                                with st.expander("View output"):
+                                    if proc.stdout:
+                                        st.code(f"stdout:\n{proc.stdout}")
+                                    if proc.stderr:
+                                        st.code(f"stderr:\n{proc.stderr}")
                         except Exception as exc:
-                            log_container.markdown(f'<div class="log-line err">Error: {exc}</div>', unsafe_allow_html=True)
+                            safe_update("tasks", "id", saved.get("id", ""), {"status": "failed"})
+                            st.error(f"Agent execution error:\n{exc}")
                         safe_rerun()
 
     st.divider()
@@ -2804,9 +2841,21 @@ def render_task_dispatch_section():
                         st.markdown(tag_html(t_status), unsafe_allow_html=True)
                     with c3:
                         if st.button("🗑️ Remove", key=f"task_del_{task_id}_{idx}", use_container_width=True):
-                            safe_delete("tasks", "id", task_id)
-                            st.toast("Task removed.")
+                            ok = safe_delete("tasks", "id", task_id)
+                            if ok:
+                                st.toast("Task removed.")
+                            else:
+                                st.error(f"Failed to remove task {task_id}.")
                             safe_rerun()
+            
+            # Clear All Queued button
+            if st.button("🗑️ Clear All Queued", key="clear_all_queued", use_container_width=True):
+                task_ids = [task.get("id") or f"local-{task.get('agent', 'unknown')}-{i}" 
+                           for i, task in enumerate(tasks_q)]
+                for tid in task_ids:
+                    safe_delete("tasks", "id", tid)
+                st.toast(f"Cleared {len(task_ids)} queued tasks.")
+                safe_rerun()
 
 
 def render_command_center() -> None:
