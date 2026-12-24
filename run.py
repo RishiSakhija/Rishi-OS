@@ -92,6 +92,14 @@ else:
         try:
             from core import brands, caps, config, db, logger
 
+            # Ensure Ollama has a base URL default so the router can reach the local Ollama instance
+            if not config.OLLAMA_BASE_URL:
+                config.OLLAMA_BASE_URL = "http://localhost:11434"
+            # Update the Ollama provider base so the router constructs the correct URL
+            for p in config.PROVIDERS:
+                if p.get("id") == "ollama":
+                    p["base"] = config.OLLAMA_BASE_URL
+
             # Cap check
             if not caps.check_can_run(agent_name):
                 logger.log_run(agent_name, status="skipped", notes="cap_reached from CLI")
@@ -117,6 +125,7 @@ else:
                 context="(no fresh web results available)",
             )
 
+            from core import validator
             from core.router import call_llm
             result = call_llm(rendered_prompt, max_tokens=900, temperature=0.5)
 
