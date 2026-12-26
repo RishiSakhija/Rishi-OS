@@ -24,11 +24,45 @@ _CACHED: dict[str, str] = {}
 
 
 # ---------------------------------------------------------------------------
+# Port normalisation — ensure port is always an int for sockaddr tuples.
+# ---------------------------------------------------------------------------
+
+def _norm_port(port: object) -> int:
+    """Normalise *port* to an int.
+
+    Handles:
+      - None          -> 0
+      - int           -> passed through
+      - numeric str   -> int(value)
+      - service name  -> socket.getservbyname(value)
+    """
+    if port is None:
+        return 0
+    if isinstance(port, bool):
+        # bool is a subclass of int, but not a valid port number
+        return 0
+    if isinstance(port, int):
+        return port
+    if isinstance(port, str):
+        # Try numeric string first
+        try:
+            return int(port)
+        except ValueError:
+            # Try as service name (e.g. "http", "https")
+            try:
+                return socket.getservbyname(port)
+            except OSError:
+                return 0
+    # Fallback
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Cloudflare / Google DoH endpoints
 # ---------------------------------------------------------------------------
 
 _CLOUDFLARE_DOH = "https://1.1.1.1/dns-query?name={name}&type=A"
-_GOOGLE_DOH = "https://8.8.8.8/resolve?name={name}&type=A"
+_GOOGLE_DOH = "https://8.8.8.8/resolve?name={typeA}&type=A"
 
 _DEFAULT_TIMEOUT = 8  # seconds — short enough to not block startup
 
@@ -100,6 +134,9 @@ def install_dns_fallback() -> None:
     # Remember the original function
     original_getaddrinfo = socket.getaddrinfo
 
+    def _norm(port: object) -> int:
+        return _norm_port(port)
+
     def _patched_getaddrinfo(
         host: str,
         port: int = 0,
@@ -108,13 +145,20 @@ def install_dns_fallback() -> None:
         proto: int = 0,
         flags: int = 0,
     ):
+        # Normalise port to int early — guards against string ports from
+        # the OS getaddrinfo or from user code that calls us with a str.
+        port = _norm(port)
+        family = int(family) if family else 0
+        type_ = int(type_) if type_ else 0
+        proto = int(proto) if proto else 0
+
         # Normalise host for caching (strip scheme, port, etc.)
         norm_host = host.split(":")[0].split("?")[0].strip().lower()
 
         # Check in-memory cache first
         if norm_host in _CACHED:
             ip = _CACHED[norm_host]
-            # Return standard getaddrinfo tuple
+            # Return standard getaddrinfo tuple with int port
             return [(ip, port, 0, 0, (ip,))]
 
         # Step 1: try the OS normally
@@ -138,7 +182,7 @@ def install_dns_fallback() -> None:
         # Step 4: if we got an IP, cache it and return a standard tuple
         if ip is not None:
             _CACHED[norm_host] = ip
-            # Return a minimal getaddrinfo-compatible tuple
+            # Return a minimal getaddrinfo-compatible tuple with int port
             return [(ip, socket.AF_INET, socket.SOCK_STREAM, "", (ip,))]
 
         # Step 5: all attempts failed — call original and let it raise
@@ -220,4 +264,3 @@ def patch_before_supabase() -> None:
     will succeed even when the Windows DNS client cannot resolve them.
     """
     install_dns_fallback()
-

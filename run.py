@@ -77,6 +77,19 @@ if args.test:
         print("[run.py] pytest failed — not launching dashboard.")
         sys.exit(1)
     print("[run.py] all tests passed — launching dashboard…")
+    # Launch Streamlit and keep it running blocking until Ctrl+C
+    import subprocess  # noqa: E402 duplicate import, per AGENTS.md Rule 1 — only stdlib
+    dashboard_app = ROOT / "dashboard" / "app.py"
+    if not dashboard_app.exists():
+        print(f"[run.py] ERROR: dashboard/app.py not found at {dashboard_app}")
+        sys.exit(1)
+    print(f"[run.py] Launching Streamlit dashboard…")
+    subprocess.run(
+        [sys.executable, "-m", "streamlit", "run", str(dashboard_app)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
 else:
     # ---------- Agent CLI mode? ----------
     if args.agent:
