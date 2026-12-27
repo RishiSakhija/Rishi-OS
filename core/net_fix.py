@@ -159,7 +159,8 @@ def install_dns_fallback() -> None:
         if norm_host in _CACHED:
             ip = _CACHED[norm_host]
             # Return standard getaddrinfo tuple with int port
-            return [(ip, port, 0, 0, (ip,))]
+            # sockaddr must be (ip_str, port_int) — a 2-tuple, NOT (ip,)
+            return [(ip, port, 0, 0, (ip, port))]
 
         # Step 1: try the OS normally
         try:
@@ -183,7 +184,8 @@ def install_dns_fallback() -> None:
         if ip is not None:
             _CACHED[norm_host] = ip
             # Return a minimal getaddrinfo-compatible tuple with int port
-            return [(ip, socket.AF_INET, socket.SOCK_STREAM, "", (ip,))]
+            # sockaddr must be (ip_str, port_int) — a 2-tuple, NOT (ip,)
+            return [(ip, socket.AF_INET, socket.SOCK_STREAM, "", (ip, port))]
 
         # Step 5: all attempts failed — call original and let it raise
         return original_getaddrinfo(host, port, family, type_, proto, flags)
@@ -227,7 +229,8 @@ def install_dns_fallback() -> None:
         norm = hostname.split(":")[0].lower()
         if norm in _CACHED:
             ip = _CACHED[norm]
-            return (ip, hostname, [hostname], [(ip, socket.AF_INET, socket.SOCK_STREAM, "", (ip,))])
+            # sockaddr inside the list must be (ip, port), not (ip,)
+            return (ip, hostname, [hostname], [(ip, socket.AF_INET, socket.SOCK_STREAM, "", (ip, port))])
 
         try:
             result = original_gethostbyname_ex(hostname)
@@ -242,7 +245,8 @@ def install_dns_fallback() -> None:
 
         if ip is not None:
             _CACHED[norm] = ip
-            return (ip, hostname, [hostname], [(ip, socket.AF_INET, socket.SOCK_STREAM, "", (ip,))])
+            # sockaddr inside the list must be (ip, port), not (ip,)
+            return (ip, hostname, [hostname], [(ip, socket.AF_INET, socket.SOCK_STREAM, "", (ip, port))])
 
         # Last resort: original
         try:
