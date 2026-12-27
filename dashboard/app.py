@@ -372,7 +372,6 @@ with tab2:
 
             with st.expander(
                 f"{a_name} · {b_key} · {status} · {tstamp}",
-                key=f"output_{oid}_{idx}",
             ):
                 # Source URL link (clickable if present)
                 if source != "—" and source.startswith("http"):
