@@ -1,0 +1,1 @@
+"""Rishi-OS v2 agents module - plain Python, no frameworks."""

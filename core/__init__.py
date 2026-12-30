@@ -1,0 +1,1 @@
+"""Rishi-OS v2 core module - plain Python, no frameworks."""
