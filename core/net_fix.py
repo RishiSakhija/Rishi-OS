@@ -383,6 +383,7 @@ def install() -> None:
 
     socket.gethostbyname_ex = _patched_gethostbyname_ex
 
+install_dns_fallback = install
 
 # ---------------------------------------------------------------------------
 # Convenience: early-initialise for the Supabase client
