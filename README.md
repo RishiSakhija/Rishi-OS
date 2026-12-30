@@ -24,4 +24,4 @@ rishi-os/
 
 ## Current Build Status
 
-**Phase 2 Complete — Core Spine**
+**Phase 3 Complete — Fix Live LLM Models + BaseAgent + research_agent + run.py CLI**

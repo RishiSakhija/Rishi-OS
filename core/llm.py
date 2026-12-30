@@ -1,12 +1,13 @@
 """Rishi-OS v2 framework-free multi-provider LLM router using httpx directly."""
 
+import os
 import time
 from dataclasses import dataclass
 from typing import Optional
 
 import httpx
 
-from core.config import settings
+from core.config import Settings, settings
 
 
 @dataclass
@@ -25,11 +26,12 @@ def _groq_complete(messages: list[dict], **kwargs) -> httpx.Response:
     api_key = settings.groq_api_key
     if not api_key:
         raise RuntimeError("groq: missing GROQ_API_KEY")
+    model = kwargs.get("model") or os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b"
     resp = httpx.post(
         "https://api.groq.com/openai/v1/chat/completions",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json={
-            "model": kwargs.get("model", "llama-3.1-8b-instant"),
+            "model": model,
             "messages": messages,
             "temperature": kwargs.get("temperature", 0.4),
             "max_tokens": kwargs.get("max_tokens", 2048),
@@ -43,8 +45,8 @@ def _gemini_complete(messages: list[dict], **kwargs) -> httpx.Response:
     api_key = settings.gemini_api_key
     if not api_key:
         raise RuntimeError("gemini: missing GEMINI_API_KEY")
+    model = kwargs.get("model") or os.getenv("GEMINI_MODEL") or "gemini-4-hydrogen"
     user_msg = messages[-1]["content"] if messages else ""
-    model = kwargs.get("model", "gemini-2.5-flash")
     resp = httpx.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}",
         json={"contents": [{"role": "user", "parts": [{"text": user_msg}]}]},
@@ -57,11 +59,12 @@ def _nvidia_complete(messages: list[dict], **kwargs) -> httpx.Response:
     api_key = settings.nvidia_api_key
     if not api_key:
         raise RuntimeError("nvidia: missing NVIDIA_API_KEY")
+    model = kwargs.get("model") or os.getenv("NVIDIA_MODEL") or "meta/llama-3.1-70b-instruct"
     resp = httpx.post(
         "https://integrate.api.nvidia.com/v1/chat/completions",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json={
-            "model": kwargs.get("model", "meta/llama-3.1-70b-instruct"),
+            "model": model,
             "messages": messages,
             "temperature": kwargs.get("temperature", 0.4),
             "max_tokens": kwargs.get("max_tokens", 2048),
@@ -75,11 +78,12 @@ def _deepseek_complete(messages: list[dict], **kwargs) -> httpx.Response:
     api_key = settings.deepseek_api_key
     if not api_key:
         raise RuntimeError("deepseek: missing DEEPSEEK_API_KEY")
+    model = kwargs.get("model") or os.getenv("DEEPSEEK_MODEL") or "deepseek-chat"
     resp = httpx.post(
         "https://api.deepseek.com/chat/completions",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json={
-            "model": kwargs.get("model", "deepseek-chat"),
+            "model": model,
             "messages": messages,
             "temperature": kwargs.get("temperature", 0.4),
             "max_tokens": kwargs.get("max_tokens", 2048),
@@ -90,8 +94,8 @@ def _deepseek_complete(messages: list[dict], **kwargs) -> httpx.Response:
 
 
 def _ollama_complete(messages: list[dict], **kwargs) -> httpx.Response:
-    base_url = settings.ollama_base_url or "http://localhost:11434"
-    model = kwargs.get("model", "llama3.2")
+    base_url = settings.ollama_base_url or os.getenv("OLLAMA_BASE_URL") or "http://localhost:11434"
+    model = kwargs.get("model") or os.getenv("OLLAMA_MODEL") or "llama3.2"
     resp = httpx.post(
         f"{base_url}/api/chat",
         json={"model": model, "messages": messages, "options": {"temperature": kwargs.get("temperature", 0.4), "num_predict": kwargs.get("max_tokens", 2048)}},
@@ -179,7 +183,9 @@ def generate(
         if resp is not None and not resp.is_error:
             data = resp.json()
             if prov_name == "groq":
-                content = data["choices"][0]["message"]["content"]
+                content = data["choices"][0]["message"].get("content", "").strip()
+                if not content:
+                    content = data["choices"][0]["message"].get("reasoning", "").strip()
                 prompt_tokens = data.get("usage", {}).get("prompt_tokens", 0)
                 completion_tokens = data.get("usage", {}).get("completion_tokens", 0)
             elif prov_name == "gemini":
