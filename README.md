@@ -24,4 +24,4 @@ rishi-os/
 
 ## Current Build Status
 
-**Phase 1 Complete — Foundation**
+**Phase 2 Complete — Core Spine**
