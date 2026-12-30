@@ -26,6 +26,8 @@ class Settings:
 
     # Optional
     rishi_os_api_token: str = ""
+    tavily_api_key: str = ""
+    dashboard_password: str = ""
 
     _configured_providers: List[str] = field(init=False, default=None)
     _supabase_configured: bool = field(init=False, default=False)
@@ -57,6 +59,8 @@ class Settings:
             nvidia_api_key=os.getenv("NVIDIA_API_KEY", ""),
             ollama_base_url=os.getenv("OLLAMA_BASE_URL", ""),
             rishi_os_api_token=os.getenv("RISHI_OS_API_TOKEN", ""),
+            tavily_api_key=os.getenv("TAVILY_API_KEY", ""),
+            dashboard_password=os.getenv("DASHBOARD_PASSWORD", ""),
         )
 
     def configured_providers(self) -> List[str]:
