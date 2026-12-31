@@ -1,5 +1,6 @@
 """Rishi-OS v2 base agent class — framework-free, Supabase-backed."""
 
+import time
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -60,7 +61,18 @@ class BaseAgent:
         task_id: Optional[str] = None,
         extra: Optional[dict] = None,
     ) -> dict:
-        """Run the agent with daily-cap checking, dedup, DB save, and logging."""
+        """Run the agent with daily-cap checking, dedup, DB save, and logging.
+
+        Returns dict containing:
+        - output_id: real Supabase UUID string
+        - provider: LLM provider name
+        - model: LLM model string
+        - latency_ms: int milliseconds ( > 0 )
+        - duplicate: bool
+        - clean: cleaned markdown text
+        - status: "pending"
+        """
+        t0 = time.perf_counter()
 
         # 1. Check daily cap (runs_today vs daily_cap) without crashing on nulls
         try:
@@ -76,10 +88,13 @@ class BaseAgent:
                     runs = runs_today
             if cap is not None and runs >= cap:
                 return {
-                    "raw": "",
+                    "output_id": "",
+                    "provider": "",
+                    "model": "",
+                    "latency_ms": 0,
+                    "duplicate": False,
                     "clean": "",
-                    "source_url": None,
-                    "meta": {"error": f"daily cap exceeded: {runs}/{cap} runs"},
+                    "status": "cap_exceeded",
                 }
         except Exception:
             # Never crash the agent run on cap-check failures
@@ -99,17 +114,17 @@ class BaseAgent:
                 brand_db = None
                 all_brands = db.list_brands()
                 for b in all_brands:
-                    if b.get('key') == brand_key:
+                    if b.get("key") == brand_key:
                         brand_db = b
                         break
                 if brand_db is None:
                     for b in all_brands:
-                        if brand_key.lower() in b.get('name', '').lower():
+                        if brand_key.lower() in b.get("name", "").lower():
                             brand_db = b
                             break
             except Exception:
                 brand_db = None
-            
+
             result = self.execute(topic, brand_db if brand_db else {}, extra)
         except Exception as e:
             # 7. Mark task_id as failed on exception with error logging
@@ -125,10 +140,13 @@ class BaseAgent:
                 except Exception:
                     pass
             return {
-                "raw": "",
+                "output_id": "",
+                "provider": "",
+                "model": "",
+                "latency_ms": int((time.perf_counter() - t0) * 1000),
+                "duplicate": False,
                 "clean": "",
-                "source_url": None,
-                "meta": {"error": str(e)},
+                "status": "failed",
             }
 
         raw = result.get("raw", "")
@@ -145,10 +163,13 @@ class BaseAgent:
                     if o.get("hash") == the_hash:
                         # Duplicate — skip insert, return what we have
                         return {
-                            "raw": raw,
+                            "output_id": o.get("id", ""),
+                            "provider": meta.get("provider", ""),
+                            "model": meta.get("model", ""),
+                            "latency_ms": int((time.perf_counter() - t0) * 1000),
+                            "duplicate": True,
                             "clean": clean,
-                            "source_url": source_url,
-                            "meta": {**meta, "duplicate": True, "existing_output_id": o.get("id")},
+                            "status": "duplicate",
                         }
             # Also check by content match if hash is empty
             if not the_hash and raw:
@@ -156,24 +177,29 @@ class BaseAgent:
                 for o in existing:
                     if o.get("raw") == raw or o.get("clean") == clean:
                         return {
-                            "raw": raw,
+                            "output_id": o.get("id", ""),
+                            "provider": meta.get("provider", ""),
+                            "model": meta.get("model", ""),
+                            "latency_ms": int((time.perf_counter() - t0) * 1000),
+                            "duplicate": True,
                             "clean": clean,
-                            "source_url": source_url,
-                            "meta": {**meta, "duplicate": True, "existing_output_id": o.get("id")},
+                            "status": "duplicate",
                         }
         except Exception:
             pass
 
         # 5. Save to Supabase outputs using real columns
+        output_id = ""
         try:
-            db.save_output(
+            save_result = db.save_output(
                 agent=self.name,
-                brand=brand.get("key", ""),
+                brand=brand_db.get("key", "") if brand_db else "",
                 title=topic,
                 content=clean or raw,
                 task_id=task_id,
                 metadata=meta,
             )
+            output_id = save_result.get("id", "") if save_result else ""
         except Exception:
             pass
 
@@ -201,9 +227,13 @@ class BaseAgent:
             except Exception:
                 pass
 
+        latency_ms = int((time.perf_counter() - t0) * 1000)
         return {
-            "raw": raw,
+            "output_id": output_id,
+            "provider": meta.get("provider", ""),
+            "model": meta.get("model", ""),
+            "latency_ms": latency_ms,
+            "duplicate": meta.get("duplicate", False),
             "clean": clean,
-            "source_url": source_url,
-            "meta": meta,
+            "status": "pending",
         }

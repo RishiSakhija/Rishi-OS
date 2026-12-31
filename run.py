@@ -4,6 +4,8 @@ import argparse
 import sys
 from typing import Optional
 
+import uvicorn
+
 from core import db, llm
 
 
@@ -16,7 +18,6 @@ def _cmd_status() -> None:
     print(f"Supabase: ok={h['ok']}, agents_count={h['agents_count']}, error={h['error']}")
 
     # Configured LLM providers
-    providers = db.configured_providers() if hasattr(db, "configured_providers") else []
     from core.config import settings
     p = settings.configured_providers()
     print(f"LLM providers: {p}")
@@ -60,7 +61,7 @@ def _cmd_queue(brand: str, agent: str, topic: str) -> None:
 
 
 def _cmd_run(agent: str, brand: str, topic: str) -> None:
-    """Run Agent #1 immediately and print output ID, provider, model, latency, preview."""
+    """Run an agent immediately and print output ID, provider, model, latency, preview."""
     from agents.research_agent import ResearchAgent
 
     try:
@@ -72,7 +73,6 @@ def _cmd_run(agent: str, brand: str, topic: str) -> None:
                 brand_dict = b
                 break
         if not brand_dict:
-            # Try partial match
             for b in brands:
                 if brand.lower() in b.get("name", "").lower():
                     brand_dict = b
@@ -85,17 +85,26 @@ def _cmd_run(agent: str, brand: str, topic: str) -> None:
             extra=None,
         )
 
-        # Print summary
-        print(f"Output ID: {result['meta'].get('existing_output_id', 'new') if result['meta'].get('duplicate') else 'new'}")
-        print(f"Provider: {result['meta'].get('provider', 'unknown')}")
-        print(f"Model: {result['meta'].get('model', 'unknown')}")
-        print(f"Latency: {result['meta'].get('latency_ms', 'n/a')}ms")
-        print(f"Preview: {result.get('clean', '')[:120].replace(chr(10), ' ')}")
-        print(f"Duplicate: {result['meta'].get('duplicate', False)}")
+        # Print summary using the new result format from BaseAgent.run()
+        output_id = result.get("output_id", "new")
+        provider = result.get("provider", "unknown")
+        model = result.get("model", "unknown")
+        latency_ms = result.get("latency_ms", 0)
+        duplicate = result.get("duplicate", False)
+        status = result.get("status", "pending")
+        clean = result.get("clean", "") or ""
+        preview = clean[:120].replace("\n", " ") if clean else ""
 
-        if not result['meta'].get('duplicate', False):
-            # Save the output via the run method (already saved inside run)
-            print(f"Raw preview: {result.get('raw', '')[:100].replace(chr(10), ' ')}")
+        print(f"Output ID: {output_id}")
+        print(f"Provider: {provider}")
+        print(f"Model: {model}")
+        print(f"Latency: {latency_ms}ms")
+        print(f"Preview: {preview}")
+        print(f"Duplicate: {duplicate}")
+
+        if not duplicate:
+            raw = result.get("raw", "") or ""
+            print(f"Raw preview: {raw[:100].replace("\n", " ")}")
     except Exception as e:
         print(f"Error running agent: {e}")
 

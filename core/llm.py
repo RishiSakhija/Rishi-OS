@@ -27,6 +27,7 @@ def _groq_complete(messages: list[dict], **kwargs) -> httpx.Response:
     if not api_key:
         raise RuntimeError("groq: missing GROQ_API_KEY")
     model = kwargs.get("model") or os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b"
+    max_tokens = kwargs.get("max_tokens", 2048)
     resp = httpx.post(
         "https://api.groq.com/openai/v1/chat/completions",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -34,7 +35,9 @@ def _groq_complete(messages: list[dict], **kwargs) -> httpx.Response:
             "model": model,
             "messages": messages,
             "temperature": kwargs.get("temperature", 0.4),
-            "max_tokens": kwargs.get("max_tokens", 2048),
+            "max_tokens": max_tokens,
+            "reasoning_effort": "low",
+            "max_completion_tokens": max(max_tokens, 512),
         },
         timeout=30.0,
     )
@@ -144,6 +147,7 @@ def generate(
     skipping any that have no config. On first success, returns an LLMResponse.
     If all fail, raises RuntimeError listing each provider's failure reason.
     """
+    t0 = time.perf_counter()
     user_msg = prompt if prompt else ""
     messages: list[dict] = []
     if system:
@@ -184,8 +188,11 @@ def generate(
             data = resp.json()
             if prov_name == "groq":
                 content = data["choices"][0]["message"].get("content", "").strip()
+                # BUG FIX: Only accept non-empty message.content.
+                # If content is empty, treat this attempt as failed.
                 if not content:
-                    content = data["choices"][0]["message"].get("reasoning", "").strip()
+                    failures.append(f"groq: empty content (got reasoning only)")
+                    continue
                 prompt_tokens = data.get("usage", {}).get("prompt_tokens", 0)
                 completion_tokens = data.get("usage", {}).get("completion_tokens", 0)
             elif prov_name == "gemini":
@@ -206,10 +213,11 @@ def generate(
                 prompt_tokens = 0
                 completion_tokens = max(1, len(content) // 4)
 
-            latency_ms = 0
+            # BUG FIX: Measure real latency on every call
+            latency_ms = int((time.perf_counter() - t0) * 1000)
 
             return LLMResponse(
-                content=content.strip(),
+                content=content,
                 provider=prov_name,
                 model=data.get("model", ""),
                 prompt_tokens=prompt_tokens,

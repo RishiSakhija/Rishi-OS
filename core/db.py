@@ -132,7 +132,7 @@ def save_output(
         "raw": content,
         "clean": content,
         "hash": content_hash(content),
-        "status": "pending",
+        "status": "draft",
     }
     if task_id is not None:
         rec["task_id"] = task_id
@@ -147,6 +147,16 @@ def update_output_status(output_id: str, status: str) -> dict:
     sb = get_client()
     _r = _retry(lambda: sb.table("outputs").update({"status": status}).eq("id", output_id).execute())
     return _r.data[0] if _r.data else {}
+
+
+def delete_output(output_id: str) -> bool:
+    """Delete an output row by ID. Returns True on success."""
+    sb = get_client()
+    try:
+        _retry(lambda: sb.table("outputs").delete().eq("id", output_id).execute())
+        return True
+    except Exception:
+        return False
 
 
 def log_usage(
