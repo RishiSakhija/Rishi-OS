@@ -62,10 +62,10 @@ def _cmd_queue(brand: str, agent: str, topic: str) -> None:
 
 def _cmd_run(agent: str, brand: str, topic: str) -> None:
     """Run an agent immediately and print output ID, provider, model, latency, preview."""
-    from agents.research_agent import ResearchAgent
+    from agents.registry import get_agent
 
     try:
-        agent_obj = ResearchAgent()
+        agent_obj = get_agent(agent)()
         brands = db.list_brands()
         brand_dict = {}
         for b in brands:
@@ -172,6 +172,11 @@ def _cmd_delete_task(task_id: str) -> None:
         print(f"Error deleting task: {e}")
 
 
+def _cmd_serve(args) -> None:
+    """Start the FastAPI server."""
+    uvicorn.run("api:app", host=args.host, port=args.port)
+
+
 # ── Argparse setup ──────────────────────────────────────────────────────────
 
 def main() -> None:
@@ -212,6 +217,11 @@ def main() -> None:
     p_delete = subparsers.add_parser("delete-task", help="Delete a task")
     p_delete.add_argument("task_id", help="Task ID")
 
+    # serve
+    p_serve = subparsers.add_parser("serve", help="Start FastAPI server")
+    p_serve.add_argument("--host", default="127.0.0.1", help="Host address")
+    p_serve.add_argument("--port", type=int, default=8000, help="Port number")
+
     args = parser.parse_args()
 
     if args.command == "status":
@@ -230,6 +240,8 @@ def main() -> None:
         _cmd_reject(args.output_id)
     elif args.command == "delete-task":
         _cmd_delete_task(args.task_id)
+    elif args.command == "serve":
+        _cmd_serve(args)
     else:
         parser.print_help()
         sys.exit(1)
