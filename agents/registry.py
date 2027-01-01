@@ -9,6 +9,9 @@ AGENTS: Dict[str, Type[BaseAgent]] = {
     "idea_strategist": None,
     "summarize_librarian": None,
     "packaging_studio": None,
+    "growth_coach_agent": None,
+    "analytics_auditor": None,
+    "ceo_supervisor": None,
 }
 
 
@@ -34,11 +37,16 @@ def list_implemented_agents() -> List[str]:
 from agents.idea_strategist import IdeaStrategist  # noqa: F401
 from agents.summarize_librarian import SummarizeLibrarian  # noqa: F401
 from agents.packaging_studio import PackagingStudio  # noqa: F401
+from agents.growth_coach_agent import GrowthCoachAgent  # noqa: F401
+from agents.analytics_auditor import AnalyticsAuditor  # noqa: F401
+from agents.ceo_supervisor import CeoSupervisor  # noqa: F401
 
 register_agent("idea_strategist", IdeaStrategist)
 register_agent("summarize_librarian", SummarizeLibrarian)
 register_agent("packaging_studio", PackagingStudio)
-
-# Register research_agent (already defined earlier in the project)
+register_agent("growth_coach_agent", GrowthCoachAgent)
+register_agent("analytics_auditor", AnalyticsAuditor)
+register_agent("ceo_supervisor", CeoSupervisor)
+register_agent("research_agent", None)  # will be set after import
 from agents.research_agent import ResearchAgent  # noqa: F401
 register_agent("research_agent", ResearchAgent)

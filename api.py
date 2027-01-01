@@ -3,17 +3,21 @@
 import hashlib
 import hmac
 import time
+import os
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 from core.config import settings
 from core import db, llm
 
 app = FastAPI(title="Rishi-OS Control Room")
+
+# ── Paths ────────────────────────────────────────────────────────────────────
+WEB_DIR = Path(__file__).resolve().parent / "web"
 
 # ── Auth ────────────────────────────────────────────────────────────────────
 DASHBOARD_PASSWORD = settings.dashboard_password
@@ -25,8 +29,10 @@ SESSION_TOKEN = hmac.new(
 ).hexdigest() if DASHBOARD_PASSWORD else ""
 
 # Dependency: check auth on protected routes only
-# Public routes: /, /static/*, /favicon.ico, /health, /api/auth/status, /api/auth/login
-PROTECTED_PATHS = ["/api/"]  # only /api/* routes need auth
+# Public (NO auth required): /, /static/*, /favicon.ico, /health, /api/health,
+#                              /api/auth/status, /api/auth/login
+# Protected (X-Auth-Token required when dashboard_password is set):
+#   /api/bootstrap, /api/tasks*, /api/run, /api/outputs*
 
 def _get_auth_token(request: Request) -> Optional[str]:
     return request.headers.get("X-Auth-Token")
@@ -36,28 +42,26 @@ def _is_authenticated(token: Optional[str]) -> bool:
         return True
     return hmac.compare_digest(token or "", SESSION_TOKEN) if token else False
 
-def _auth_dependency(request: Request):
-    token = _get_auth_token(request)
-    if not _is_authenticated(token):
-        raise HTTPException(status_code=401, detail="Unauthorized")
-    return token
+def check_auth(token: Optional[str]) -> bool:
+    """Return True if authenticated, False otherwise."""
+    if not AUTH_ENABLED:
+        return True
+    return hmac.compare_digest(token or "", SESSION_TOKEN) if token else False
 
 # ── Static frontend serving ─────────────────────────────────────────────────
-app.mount("/static", StaticFiles(directory="web"), name="static")
-
-templates = Jinja2Templates(directory="web")
+app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 
 # ── Public routes (NO auth required) ───────────────────────────────────────
 
 @app.get("/", include_in_schema=False)
-async def root(request: Request):
+async def root():
     """Serve the control room HTML page without auth check."""
-    return templates.TemplateResponse("index.html", {"request": request, "authenticated": False})
+    return FileResponse(WEB_DIR / "index.html")
 
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
     """Return 204 No Content so logs stay clean."""
-    return HTMLResponse(status_code=204)
+    return FileResponse(WEB_DIR / "favicon.ico", status_code=204)
 
 @app.get("/api/auth/status")
 async def auth_status(request: Request):
@@ -81,15 +85,14 @@ async def login(payload: dict):
         return {"token": token}
     raise HTTPException(status_code=401, detail="Invalid password")
 
-# ── Helper: auth check for route-level use ──────────────────────────────────
-
-def check_auth(token: Optional[str]) -> bool:
-    """Return True if authenticated, False otherwise."""
-    if not AUTH_ENABLED:
-        return True
-    return hmac.compare_digest(token or "", SESSION_TOKEN) if token else False
+# ── Helper ──────────────────────────────────────────────────────────────────
 
 # ── Core REST API Endpoints ─────────────────────────────────────────────────
+
+@app.get("/health", include_in_schema=False)
+async def health():
+    """Public health check — no auth required."""
+    return {"status": "ok"}
 
 @app.get("/api/health")
 async def api_health():
@@ -113,13 +116,13 @@ async def api_bootstrap(request: Request):
         "providers": db.configured_providers() if hasattr(db, "configured_providers") else [],
         "brands": brands,
         "agents": agents,
-        "implemented_agents": ["research_agent", "idea_strategist", "summarize_librarian", "packaging_studio"],
+        "implemented_agents": ["research_agent", "idea_strategist", "summarize_librarian", "packaging_studio", "growth_coach_agent", "analytics_auditor", "ceo_supervisor"],
         "tasks": tasks,
         "outputs": outputs,
         "logs": logs,
     }
 
-# ── Dependency: get token from request ──────────────────────────────────────
+# Dependency: get token from request ────────────────────────────────────────
 
 def get_token_from_request(request: Request) -> Optional[str]:
     """Extract token from X-Auth-Token header."""

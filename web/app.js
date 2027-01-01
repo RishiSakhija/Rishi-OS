@@ -25,8 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (token) {
             headers.append('X-Auth-Token', token);
         }
-        // Fetch all API calls need to include the header
-        // This is a simplified approach - in production use an axios interceptor or similar
     }
 
     // Login/out handling
@@ -78,7 +76,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Sign in handler
-    // ( simplified - would normally have a login form )
     async function tryLogin() {
         const response = await apiFetch('/api/auth/login', {
             method: 'POST',
@@ -110,10 +107,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const statusHTML = `
             <span class="status ${statusClass}">${statusText}</span>
         `;
-        // Insert into sidebar
         const statusDiv = document.createElement('div');
         statusDiv.innerHTML = statusHTML;
-        // Find a good place to insert - after the title
         const title = sidebar.querySelector('h1');
         if (title) {
             title.parentNode.insertBefore(statusDiv, title.nextSibling);
@@ -122,9 +117,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Fetch and display brands
         const brandsResp = await apiFetch('/api/bootstrap');
         const brandsData = await brandsResp.json();
-        const brandsList = document.createElement('div');
-        brandsList.innerHTML = '<strong>L Providers:</strong> ' + (brandsData.providers || []).join(', ');
-        // Just show count for now
         showToast(`Loaded ${brandsData.brands ? brandsData.brands.length : 0} brands`);
     }
 
@@ -135,4 +127,4 @@ document.addEventListener('DOMContentLoaded', () => {
     if (loginBtn) {
         loginBtn.addEventListener('click', tryLogin);
     }
-});
+}());
