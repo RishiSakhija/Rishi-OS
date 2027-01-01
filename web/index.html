@@ -7,7 +7,86 @@
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <div id="app"></div>
-    <script src="/static/app.js"></script>
+    <div id="app">
+        <div id="login-screen" class="auth-screen visible">
+            <div class="card">
+                <h2>Login</h2>
+                <p>Enter password to access the Control Room</p>
+                <div class="input-group">
+                    <input type="password" id="password-input" placeholder="Password">
+                </div>
+                <div class="input-group">
+                    <button id="signin-btn" class="btn-primary">Sign In</button>
+                </div>
+            </div>
+        </div>
+        <div id="app-shell" class="auth-screen hidden">
+            <div class="sidebar">
+                <h1>Rishi-OS Control Room</h1>
+                <div class="status-indicator">
+                    <span class="status offline">Supabase Disconnected</span>
+                </div>
+                <ul class="nav-tabs">
+                    <li><button class="tab active" data-tab="command-center">Command Center</button></li>
+                    <li><button class="tab" data-tab="review">Review Inbox</button></li>
+                    <li><button class="tab" data-tab="agents">Agents Roster</button></li>
+                    <li><button class="tab" data-tab="usage">Usage & Logs</button></li>
+                </ul>
+            </div>
+            <main class="main">
+                <div id="command-center" class="panel active">
+                    <div class="task-dispatch">
+                        <div class="form-group">
+                            <label>Brand</label>
+                            <select id="brand-select" disabled>
+                                <option value="">Loading brands...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Agent</label>
+                            <select id="agent-select" disabled>
+                                <option value="">Loading agents...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Topic/Instructions</label>
+                            <textarea id="topic-input" rows="3" disabled></textarea>
+                        </div>
+                        <button id="queue-task" disabled class="btn-primary">Queue Task</button>
+                        <button id="run-now" disabled class="btn-primary">Run Now</button>
+                    </div>
+                    <div class="active-task-queue">
+                        <h4>Active Task Queue</h4>
+                        <div id="task-queue-list">
+                            <p class="empty-message">No queued tasks</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="review-inbox" class="panel hidden">
+                    <p class="empty-message">No pending outputs</p>
+                    <div class="filters">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="pending">Pending</button>
+                        <button class="filter-btn" data-filter="approved">Approved</button>
+                        <button class="filter-btn" data-filter="rejected">Rejected</button>
+                    </div>
+                    <div id="output-list">
+                        <p class="empty-message">No pending outputs</p>
+                    </div>
+                </div>
+                <div id="agents-rosters" class="panel hidden">
+                    <p>Agents roster coming soon</p>
+                </div>
+                <div id="usage-logs" class="panel hidden">
+                    <p>Logs coming soon</p>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="/static/app.js" defer></script>
+    <div id="js-error-banner" class="error-banner hidden" role="alert">
+        <span class="error-message"></span>
+        <button class="dismiss-error">Dismiss</button>
+    </div>
 </body>
 </html>
