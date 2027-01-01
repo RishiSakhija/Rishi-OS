@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from core.config import settings
@@ -61,7 +61,7 @@ async def root():
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
     """Return 204 No Content so logs stay clean."""
-    return FileResponse(WEB_DIR / "favicon.ico", status_code=204)
+    return Response(status_code=204)
 
 @app.get("/api/auth/status")
 async def auth_status(request: Request):
